@@ -14,6 +14,7 @@ import {
   type CardPage,
   type ContentPage,
   type IconElement,
+  type ImageElement,
   type MinigameConfigMap,
   type MinigamePage,
   type TextElement,
@@ -66,6 +67,11 @@ export function createIconElement(icon: CardIcon, partial: Partial<IconElement> 
   return { id: newId("i"), type: "icon", icon, x: 115, y: 200, w: 100, rotation: 0, ...partial };
 }
 
+export function createImageElement(mediaId: string, ratio: number, partial: Partial<ImageElement> = {}): ImageElement {
+  const w = 200;
+  return { id: newId("m"), type: "image", mediaId, ratio, x: 65, y: 140, w, rotation: 0, ...partial };
+}
+
 export function createContentPage(elements: CardElement[] = []): ContentPage {
   return { id: newId("p"), kind: "content", elements };
 }
@@ -114,7 +120,7 @@ export function duplicatePage(doc: CardDocument, pageId: string): CardDocument {
   const src = doc.pages[i];
   const copy: CardPage =
     src.kind === "content"
-      ? { ...src, id: newId("p"), elements: src.elements.map((e) => ({ ...e, id: newId(e.type === "text" ? "t" : "i") })) }
+      ? { ...src, id: newId("p"), elements: src.elements.map((e) => ({ ...e, id: newId(e.type === "text" ? "t" : e.type === "image" ? "m" : "i") })) }
       : ({ ...src, id: newId("p"), config: JSON.parse(JSON.stringify(src.config)) } as MinigamePage);
   return addPage(doc, copy, i + 1);
 }
@@ -181,7 +187,7 @@ export function duplicateElement(doc: CardDocument, pageId: string, elId: string
   const out = mapPage(doc, pageId, (p) => {
     const src = p.elements.find((e) => e.id === elId);
     if (!src || p.elements.length >= CARD_MAX_ELEMENTS_PER_PAGE) return p;
-    const copy = { ...src, id: newId(src.type === "text" ? "t" : "i"), x: src.x + 14, y: src.y + 14 } as CardElement;
+    const copy = { ...src, id: newId(src.type === "text" ? "t" : src.type === "image" ? "m" : "i"), x: src.x + 14, y: src.y + 14 } as CardElement;
     created = copy.id;
     return { ...p, elements: [...p.elements, copy] };
   });

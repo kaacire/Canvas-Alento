@@ -104,3 +104,13 @@
 .ed-inspector { flex-wrap: nowrap; min-width: max-content; }
 .ed-inspector textarea { flex: 0 0 240px; height: 44px; }
 .ed-gamepreview { width: min(280px, calc((100vh - 360px) * 330 / 540)); min-width: 200px; }
+.ed-photos { display: flex; flex-direction: column; gap: 10px; }
+.ed-upload { background: #7b5a52; color: #f7efe2; border: 0; border-radius: 10px; padding: 10px; cursor: pointer; }
+.ed-upload:disabled { opacity: .6; }
+.ed-photogrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ed-photo { position: relative; }
+.ed-photo > button:first-child { display: block; width: 100%; padding: 0; border: 2px solid transparent; border-radius: 8px; background: rgba(255,255,255,.4); cursor: pointer; overflow: hidden; aspect-ratio: 1; }
+.ed-photo > button:first-child:hover:not(:disabled) { border-color: #843f4c; }
+.ed-photo > button:first-child:disabled { opacity: .5; cursor: default; }
+.ed-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ed-photo-del { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; line-height: 1; }

@@ -156,3 +156,43 @@ describe("planos", () => {
     assert.equal(PLAN_CAPABILITIES.PREMIUM.maxExperiences, null);
   });
 });
+
+import { collectMediaIds, createImageElement, detectImageMime, extensionFor } from "../src/index";
+
+describe("fotos", () => {
+  const pad = (...b: number[]) => new Uint8Array([...b, ...Array(16).fill(0)]);
+  const txt = (s: string, off = 0) => { const a = new Uint8Array(32); [...s].forEach((c, i) => (a[off + i] = c.charCodeAt(0))); return a; };
+  it("reconhece o formato pelo conteúdo, não pelo nome", () => {
+    assert.equal(detectImageMime(pad(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)), "image/png");
+    assert.equal(detectImageMime(pad(0xff, 0xd8, 0xff, 0xe0)), "image/jpeg");
+    assert.equal(detectImageMime(txt("GIF89a")), "image/gif");
+    const webp = txt("RIFF"); "WEBP".split("").forEach((c, i) => (webp[8 + i] = c.charCodeAt(0)));
+    assert.equal(detectImageMime(webp), "image/webp");
+    assert.equal(detectImageMime(txt("BM")), "image/bmp");
+    const avif = txt("ftypavif", 4);
+    assert.equal(detectImageMime(avif), "image/avif");
+  });
+  it("recusa o que não é imagem aceita (SVG, texto, executável, vazio)", () => {
+    assert.equal(detectImageMime(txt("<svg xmlns=")), null);
+    assert.equal(detectImageMime(txt("<?xml version")), null);
+    assert.equal(detectImageMime(txt("MZ")), null);
+    assert.equal(detectImageMime(new Uint8Array(0)), null);
+    assert.equal(extensionFor("image/jpeg"), "jpg");
+  });
+  it("elemento de foto valida e entra na lista de arquivos usados", () => {
+    const id = "11111111-2222-4333-8444-555555555555";
+    const d = createEmptyCard();
+    content(d).elements.push(createImageElement(id, 0.75), createImageElement(id, 0.75));
+    const r = validateCard(d);
+    assert.ok(r.ok);
+    if (r.ok) assert.deepEqual(collectMediaIds(r.value), [id]);
+    const bad = createEmptyCard();
+    content(bad).elements.push(createImageElement("nao-e-uuid", 1));
+    assert.equal(validateCard(bad).ok, false);
+    const wild = createEmptyCard();
+    content(wild).elements.push(createImageElement(id, 9999));
+    const rw = validateCard(wild);
+    assert.ok(rw.ok && (rw.value.pages[0] as ContentPage).elements.at(-1)!.type === "image");
+    if (rw.ok) assert.equal(((rw.value.pages[0] as ContentPage).elements.at(-1) as any).ratio, 10);
+  });
+});

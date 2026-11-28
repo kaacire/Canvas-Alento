@@ -94,7 +94,7 @@ interface ElementBase {
   /** Canto superior esquerdo, em unidades da folha. */
   x: number;
   y: number;
-  /** Largura. A altura do texto é automática; a do ícone é igual à largura. */
+  /** Largura. A altura do texto é automática; a do ícone é igual à largura; a da foto segue a proporção. */
   w: number;
   /** Graus, de -180 a 180. */
   rotation: number;
@@ -115,7 +115,18 @@ export interface IconElement extends ElementBase {
   icon: CardIcon;
 }
 
-export type CardElement = TextElement | IconElement;
+/** Foto da biblioteca pessoal do criador. A altura vem da proporção (altura ÷ largura). */
+export interface ImageElement extends ElementBase {
+  type: "image";
+  /** id do arquivo (MediaFile) */
+  mediaId: string;
+  ratio: number;
+}
+
+export const IMAGE_RATIO_MIN = 0.1;
+export const IMAGE_RATIO_MAX = 10;
+
+export type CardElement = TextElement | IconElement | ImageElement;
 
 /* ---------------------------------------------------------------- *
  * Mini-games

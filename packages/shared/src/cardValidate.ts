@@ -10,6 +10,8 @@ import {
   CARD_TITLE_MAX_LENGTH,
   ELEMENT_MAX_WIDTH,
   ELEMENT_MIN_WIDTH,
+  IMAGE_RATIO_MAX,
+  IMAGE_RATIO_MIN,
   MINIGAME_LIMITS as L,
   TEXT_ALIGNS,
   TEXT_ROLES,
@@ -36,6 +38,7 @@ import { THEMES, type ThemeKey } from "./themes";
 export type ValidationResult = { ok: true; value: CardDocument } | { ok: false; errors: string[] };
 
 type Obj = Record<string, unknown>;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 const num = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
@@ -79,6 +82,13 @@ function cleanElement(raw: unknown, i: number, seen: Set<string>, errors: string
       return null;
     }
     return { ...base, type: "icon", icon: raw.icon as CardIcon };
+  }
+  if (raw.type === "image") {
+    if (typeof raw.mediaId !== "string" || !UUID.test(raw.mediaId)) {
+      errors.push(`${where}: foto sem arquivo válido`);
+      return null;
+    }
+    return { ...base, type: "image", mediaId: raw.mediaId, ratio: clamp(num(raw.ratio, 1), IMAGE_RATIO_MIN, IMAGE_RATIO_MAX) };
   }
   errors.push(`${where}: tipo de elemento desconhecido`);
   return null;
@@ -202,4 +212,11 @@ export function validateCard(input: unknown): ValidationResult {
     ok: true,
     value: { schemaVersion: CARD_SCHEMA_VERSION, format, theme, title: str(input.title, CARD_TITLE_MAX_LENGTH, "Meu card"), cover, ending, pages },
   };
+}
+
+/** ids dos arquivos de foto usados no card (sem repetir). Usado para registrar o uso de cada arquivo. */
+export function collectMediaIds(doc: CardDocument): string[] {
+  const ids = new Set<string>();
+  for (const page of doc.pages) if (page.kind === "content") for (const el of page.elements) if (el.type === "image") ids.add(el.mediaId);
+  return [...ids];
 }

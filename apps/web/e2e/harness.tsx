@@ -45,6 +45,7 @@ const feedItem = (n: number) => ({
 });
 const creator = { id: "u1", username: "ana", name: "Ana", bio: "Faço cartinhas", followers: 4, following: 1, publishedExperiences: 3, viewerFollows: false };
 w.__saves = [];
+w.__media = [{ id: "7a1b2c3d-0000-4000-8000-000000000009", name: "antiga.jpg", mimeType: "image/jpeg", sizeBytes: 900, createdAt: new Date().toISOString(), usedIn: 1 }];
 const realFetch = window.fetch;
 window.fetch = (async (url: string, init?: RequestInit) => {
   const u = String(url);
@@ -58,7 +59,20 @@ window.fetch = (async (url: string, init?: RequestInit) => {
   if (u.includes("/community/likes")) return json({ liked: init?.method === "POST", likes: init?.method === "POST" ? 2 : 1 });
   if (u.includes("/community/favorites")) return json({ favorited: init?.method === "POST" });
   if (u.includes("/community/follows/")) { creator.viewerFollows = init?.method === "POST"; creator.followers += init?.method === "POST" ? 1 : -1; return json({ following: creator.viewerFollows, followers: creator.followers }); }
-  if (u.endsWith("/subscriptions/me")) return json({ plan: "FREE" });
+  if (u.endsWith("/subscriptions/me")) {
+    const premium = q.get("plan") === "premium";
+    return json({ plan: premium ? "PREMIUM" : "FREE", capabilities: { uploadOwnFiles: premium }, subscription: null });
+  }
+  if (/\/media(\/|$)/.test(u) && !u.includes("/file")) {
+    if (init?.method === "POST") {
+      if (q.get("plan") !== "premium") return json({ error: "PLAN_REQUIRED", message: "Premium" }, 403);
+      const f = { id: "7a1b2c3d-0000-4000-8000-000000000001", name: "foto.png", mimeType: "image/png", sizeBytes: 70, createdAt: new Date().toISOString(), usedIn: 0 };
+      w.__media.unshift(f);
+      return json({ file: f }, 201);
+    }
+    if (init?.method === "DELETE") { w.__media.length = 0; return json({ deleted: true, stillUsedIn: 0 }); }
+    return json({ files: w.__media });
+  }
   if (u.includes("/users/ana")) return json({ user: creator });
   if (u.includes("/sharing/public/")) return json({ experience: { content: card } });
   if (u.endsWith("/visibility")) {

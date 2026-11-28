@@ -22,3 +22,4 @@
 /* Rabisco: o filtro SVG #rabisco (definido uma vez em App) dá o tremido de lápis */
 [data-theme="doodle"] .cs-icon svg { filter: url(#rabisco); }
 .cs-el.bare { position: static; }
+.cs-image img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 2px; pointer-events: none; }

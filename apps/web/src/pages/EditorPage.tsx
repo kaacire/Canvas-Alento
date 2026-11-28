@@ -14,6 +14,7 @@ import {
   createContentPage,
   createHistory,
   createIconElement,
+  createImageElement,
   createMinigamePage,
   createTextElement,
   duplicateElement,
@@ -47,11 +48,12 @@ import { EditorCanvas } from "../components/editor/EditorCanvas";
 import { Inspector } from "../components/editor/Inspector";
 import { MinigameForm } from "../components/editor/MinigameForm";
 import { PageStrip } from "../components/editor/PageStrip";
+import { PhotosPanel } from "../components/editor/PhotosPanel";
 import { friendlyError, api } from "../lib/api";
 
 interface Meta { id: string; slug: string | null; visibility: Visibility; accessMode: AccessMode }
 type Save = "idle" | "saving" | "saved" | "error";
-type Panel = "text" | "elements" | null;
+type Panel = "text" | "elements" | "photos" | null;
 type Dialog = "settings" | "share" | "preview" | null;
 
 export function EditorPage() {
@@ -67,6 +69,7 @@ export function EditorPage() {
   const [save, setSave] = useState<Save>("idle");
   const [shareBusy, setShareBusy] = useState(false);
   const [shareError, setShareError] = useState("");
+  const [canUpload, setCanUpload] = useState(false);
   const savedRef = useRef<CardDocument | null>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
@@ -81,6 +84,11 @@ export function EditorPage() {
       })
       .catch((e) => setLoadError(friendlyError(e)));
   }, [experienceId]);
+
+  // O plano decide se dá para enviar fotos (a biblioteca aparece para todos).
+  useEffect(() => {
+    api<{ capabilities: { uploadOwnFiles: boolean } }>("/subscriptions/me").then((r) => setCanUpload(r.capabilities.uploadOwnFiles)).catch(() => setCanUpload(false));
+  }, []);
 
   const doc = hist?.present ?? null;
 
@@ -202,11 +210,16 @@ export function EditorPage() {
           <button onClick={() => navigate("/app/modelos")}><span>▤</span>Modelos</button>
           <button className={panel === "text" ? "on" : ""} onClick={() => setPanel(panel === "text" ? null : "text")}><span>T</span>Texto</button>
           <button className={panel === "elements" ? "on" : ""} onClick={() => setPanel(panel === "elements" ? null : "elements")}><span>❖</span>Elementos</button>
+          <button className={panel === "photos" ? "on" : ""} onClick={() => setPanel(panel === "photos" ? null : "photos")}><span>▣</span>Fotos</button>
         </nav>
 
         {panel && (
           <aside className="ed-panel">
-            {panel === "text" ? (
+            {panel === "photos" ? (
+              <PhotosPanel canUpload={canUpload} disabled={page.kind !== "content"}
+                onPick={(f, ratio) => addNew(createImageElement(f.id, ratio, { w: 200 }))}
+                onDeleted={() => undefined} />
+            ) : panel === "text" ? (
               <div className="ed-textpanel">
                 <button className="t1" onClick={() => addText("title")}>Adicionar título</button>
                 <button className="t2" onClick={() => addText("body")}>Adicionar texto</button>

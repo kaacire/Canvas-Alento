@@ -2,6 +2,7 @@ import { Router } from "express";
 import { asyncHandler, HttpError } from "../../lib/http";
 import { verifyPassword } from "../../lib/password";
 import { prisma } from "../../lib/prisma";
+import { removeFile } from "../../lib/storage";
 import { optionalAuth, requireAuth } from "../../middlewares/auth";
 import { rateLimit } from "../../middlewares/rateLimit";
 import { deleteAccountSchema, updateProfileSchema } from "./schemas";
@@ -76,7 +77,7 @@ router.delete(
     }
 
     // Ordem importa: MediaUsage→MediaFile e ExperienceMinigame→Minigame são RESTRICT no schema.
-    // TODO: quando o módulo de mídia existir, apagar também os arquivos físicos do storage.
+    const files = await prisma.mediaFile.findMany({ where: { ownerId: me }, select: { storageKey: true } });
     await prisma.$transaction([
       prisma.experienceMinigame.deleteMany({ where: { experience: { ownerId: me } } }),
       prisma.mediaUsage.deleteMany({
@@ -88,6 +89,8 @@ router.delete(
       prisma.minigame.deleteMany({ where: { ownerId: me } }),
       prisma.user.delete({ where: { id: me } }),
     ]);
+    // Só depois de a conta sair do banco apagamos os arquivos do disco.
+    await Promise.all(files.map((f) => removeFile(f.storageKey)));
 
     res.status(204).end();
   }),

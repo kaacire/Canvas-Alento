@@ -150,6 +150,32 @@ describe("editor", () => {
   });
 });
 
+describe("fotos", () => {
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==", "base64");
+  it("Free vê a biblioteca e o aviso de Premium; clicar na foto a coloca no card", async () => {
+    const p = await open("?view=editor&auth=1");
+    await p.waitForSelector(".ed-sheet");
+    await p.getByRole("button", { name: /Fotos/ }).click();
+    await p.waitForSelector(".ed-photo");
+    assert.match(await p.textContent(".ed-photos"), /plano Premium/);
+    assert.equal(await p.getByRole("button", { name: "+ Enviar fotos" }).count(), 0);
+    const before = await p.locator(".ed-el").count();
+    await p.getByRole("button", { name: "Adicionar antiga.jpg" }).click();
+    await p.waitForFunction((n) => document.querySelectorAll(".ed-el").length === n, before + 1);
+    assert.equal(await p.locator(".ed-sheet img[src*='/media/']").count(), 1);
+    await p.close();
+  });
+  it("Premium envia uma foto e ela entra na biblioteca", async () => {
+    const p = await open("?view=editor&auth=1&plan=premium");
+    await p.waitForSelector(".ed-sheet");
+    await p.getByRole("button", { name: /Fotos/ }).click();
+    await p.waitForSelector(".ed-upload");
+    await p.locator("input[type=file]").setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: png });
+    await p.getByRole("button", { name: "Adicionar foto.png" }).waitFor();
+    await p.close();
+  });
+});
+
 describe("player", () => {
   it("percorre o card: portas, virada, os 6 mini-games e o final", async () => {
     const p = await open("?view=player&games=maze,puzzle,garden,lock,hangman", { width: 420, height: 800 });

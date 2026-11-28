@@ -32,6 +32,12 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
+  // Corpo maior que o limite (upload de imagem grande demais).
+  if (err?.type === "entity.too.large") {
+    res.status(413).json({ error: "FILE_TOO_LARGE", message: "O arquivo é grande demais (máximo 8 MB)" });
+    return;
+  }
+
   // Violação de unicidade do Prisma (P2002), ex.: e-mail ou username já usados.
   if (err?.code === "P2002") {
     const target: string[] = Array.isArray(err.meta?.target) ? err.meta.target : [];

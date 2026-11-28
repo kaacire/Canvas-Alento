@@ -3,7 +3,8 @@ import { createEmptyCard } from "@hope/shared";
 import { asyncHandler } from "../../lib/http";
 import { prisma } from "../../lib/prisma";
 import { requireAuth } from "../../middlewares/auth";
-import { findOwned, generateSlug, parseCard, toExperience, toJson } from "./helpers";
+import { purgeOrphans } from "../media/orphans";
+import { assertOwnMedia, findOwned, generateSlug, parseCard, syncMediaUsage, toExperience, toJson } from "./helpers";
 import { createExperienceSchema, listQuerySchema, themeSchema, updateExperienceSchema, visibilitySchema } from "./schemas";
 
 /** Biblioteca pessoal de cards, tema e visibilidade. Tudo exige login e só mostra o que é do usuário. */
@@ -35,9 +36,11 @@ router.post(
     if (body.theme) card.theme = body.theme;
     if (body.title) card.title = body.title;
 
+    const mediaIds = await assertOwnMedia(card, req.user!.id);
     const row = await prisma.experience.create({
       data: { ownerId: req.user!.id, category: body.category, title: card.title, theme: card.theme, content: toJson(card) },
     });
+    if (mediaIds.length) await syncMediaUsage(row.id, req.user!.id, mediaIds);
     res.status(201).json({ experience: toExperience(row) });
   }),
 );
@@ -57,10 +60,12 @@ router.patch(
     const body = updateExperienceSchema.parse(req.body);
 
     const data: Record<string, unknown> = {};
+    let mediaIds: string[] | null = null;
     if (body.accessMode) data.accessMode = body.accessMode;
     if (body.content !== undefined) {
       const card = parseCard(body.content);
       if (body.title) card.title = body.title;
+      mediaIds = await assertOwnMedia(card, req.user!.id);
       Object.assign(data, { content: toJson(card), title: card.title, theme: card.theme });
     } else if (body.title) {
       const card = parseCard(current.content);
@@ -69,6 +74,7 @@ router.patch(
     }
 
     const row = await prisma.experience.update({ where: { id: current.id }, data });
+    if (mediaIds) await syncMediaUsage(current.id, req.user!.id, mediaIds);
     res.json({ experience: toExperience(row) });
   }),
 );
@@ -82,6 +88,7 @@ router.delete(
       prisma.mediaUsage.deleteMany({ where: { experienceId: current.id } }),
       prisma.experience.delete({ where: { id: current.id } }),
     ]);
+    await purgeOrphans(req.user!.id);
     res.status(204).end();
   }),
 );

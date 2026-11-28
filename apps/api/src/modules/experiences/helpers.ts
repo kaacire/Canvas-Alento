@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
 import type { Prisma } from "@prisma/client";
-import { validateCard, type CardDocument } from "@hope/shared";
+import { collectMediaIds, validateCard, type CardDocument } from "@hope/shared";
 import { HttpError } from "../../lib/http";
 import { prisma } from "../../lib/prisma";
+import { purgeOrphans } from "../media/orphans";
 
 /** Valida o card; erro 400 CARD_INVALID com a lista de problemas. */
 export function parseCard(content: unknown): CardDocument {
@@ -56,3 +57,21 @@ export const toExperience = (row: Row) => ({
   updatedAt: row.updatedAt,
   content: row.content,
 });
+
+/** Garante que todas as fotos do card são arquivos do próprio dono (senão 400). */
+export async function assertOwnMedia(card: CardDocument, ownerId: string): Promise<string[]> {
+  const ids = collectMediaIds(card);
+  if (ids.length === 0) return ids;
+  const own = await prisma.mediaFile.count({ where: { id: { in: ids }, ownerId } });
+  if (own !== ids.length) throw new HttpError(400, "MEDIA_NOT_OWNED", "O card usa uma foto que não é sua ou que não existe mais");
+  return ids;
+}
+
+/** Atualiza a lista de arquivos usados pelo card (MediaUsage) e apaga arquivos que ficaram sem uso. */
+export async function syncMediaUsage(experienceId: string, ownerId: string, mediaIds: string[]) {
+  await prisma.$transaction([
+    prisma.mediaUsage.deleteMany({ where: { experienceId } }),
+    ...(mediaIds.length ? [prisma.mediaUsage.createMany({ data: mediaIds.map((fileId) => ({ fileId, experienceId, usage: "image" })) })] : []),
+  ]);
+  await purgeOrphans(ownerId);
+}

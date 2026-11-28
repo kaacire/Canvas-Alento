@@ -39,6 +39,11 @@ const MESSAGES: Record<string, string> = {
   CARD_INVALID: "O card tem algo fora das regras.",
   VALIDATION_ERROR: "Confira os campos preenchidos.",
   TEMPLATE_COMING_SOON: "Este modelo ainda não está disponível.",
+  PLAN_REQUIRED: "Enviar fotos faz parte do plano Premium.",
+  UNSUPPORTED_FILE: "Use uma imagem PNG, JPG, GIF, WebP, AVIF ou BMP.",
+  FILE_TOO_LARGE: "A imagem é grande demais (máximo 8 MB).",
+  EMPTY_FILE: "O arquivo está vazio.",
+  MEDIA_NOT_OWNED: "O card usa uma foto que não está mais na sua biblioteca.",
   RATE_LIMITED: "Muitas tentativas. Tente de novo em alguns minutos.",
 };
 
@@ -58,6 +63,27 @@ export async function api<T>(path: string, init: Omit<RequestInit, "body"> & { b
     throw new ApiError(0, "NETWORK", "Sem conexão com o servidor");
   }
   if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, data.error ?? `HTTP_${res.status}`, data.message);
+  return data as T;
+}
+
+/** Endereço público de uma foto da biblioteca. */
+export const mediaUrl = (id: string) => `${BASE}/media/${id}/file`;
+
+/** Envia um arquivo como corpo binário (o nome vai no header X-Filename). */
+export async function uploadFile<T>(path: string, file: File): Promise<T> {
+  const token = getToken();
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, {
+      method: "POST",
+      headers: { "Content-Type": file.type || "application/octet-stream", "X-Filename": encodeURIComponent(file.name), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: file,
+    });
+  } catch {
+    throw new ApiError(0, "NETWORK", "Sem conexão com o servidor");
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, data.error ?? `HTTP_${res.status}`, data.message);
   return data as T;

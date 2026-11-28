@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { CARD_FORMATS, type CardElement, type CardFormat, type ThemeKey, THEME_CSS_KEY } from "@hope/shared";
 import { CardIconArt } from "./CardIcon";
+import { mediaUrl } from "../../lib/api";
 
 /**
  * A folha do card. Tudo é posicionado em % da folha e o texto usa `cqw`
@@ -16,18 +17,25 @@ export function elementStyle(el: CardElement, format: CardFormat): CSSProperties
     top: `${(el.y / height) * 100}%`,
     width: `${(el.w / width) * 100}%`,
     transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
-    aspectRatio: el.type === "icon" ? "1 / 1" : undefined,
+    aspectRatio: el.type === "icon" ? "1 / 1" : el.type === "image" ? `1 / ${el.ratio}` : undefined,
   };
 }
 
 /** `bare`: sem posicionamento próprio (o editor coloca dentro de um invólucro posicionado). */
 export function ElementView({ el, format, bare = false }: { el: CardElement; format: CardFormat; bare?: boolean }) {
   const { width } = CARD_FORMATS[format];
-  const pos = (): CSSProperties => (bare ? { width: "100%" } : elementStyle(el, format));
+  const pos = (): CSSProperties => (bare ? { width: "100%", aspectRatio: el.type === "image" ? `1 / ${el.ratio}` : undefined } : elementStyle(el, format));
   if (el.type === "icon") {
     return (
       <div className={`cs-el cs-icon${bare ? " bare" : ""}`} style={pos()}>
         <CardIconArt icon={el.icon} />
+      </div>
+    );
+  }
+  if (el.type === "image") {
+    return (
+      <div className={`cs-el cs-image${bare ? " bare" : ""}`} style={pos()}>
+        <img src={mediaUrl(el.mediaId)} alt="" draggable={false} />
       </div>
     );
   }
