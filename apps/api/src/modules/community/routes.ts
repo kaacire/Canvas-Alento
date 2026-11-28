@@ -94,10 +94,9 @@ router.get(
 
 /* ---------------- curtir / favoritar ---------------- */
 
-/** Só cards publicados na comunidade podem receber curtida/favorito; modelos da plataforma ainda não. */
+/** Só cards publicados na comunidade podem receber curtida/favorito. */
 async function assertTarget(input: unknown) {
   const { targetType, targetId } = targetSchema.parse(input);
-  if (targetType !== "EXPERIENCE") throw new HttpError(400, "TARGET_NOT_SUPPORTED", "Por enquanto só cards da comunidade");
   const exp = await prisma.experience.findFirst({ where: { id: targetId, visibility: "PUBLISHED", isDraft: false }, select: { id: true } });
   if (!exp) throw new HttpError(404, "EXPERIENCE_NOT_FOUND", "Card não encontrado");
   return { targetType, targetId };

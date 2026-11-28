@@ -9,6 +9,7 @@ import { GalleryPage } from "../src/pages/GalleryPage";
 import { LibraryPage } from "../src/pages/LibraryPage";
 import { FeedPage } from "../src/pages/FeedPage";
 import { CreatorPage } from "../src/pages/CreatorPage";
+import { PlansPage } from "../src/pages/PlansPage";
 import "../src/styles/base.css";
 import "../src/styles/themes/romantic-diary.css";
 import "../src/styles/themes/monochrome.css";
@@ -57,6 +58,7 @@ window.fetch = (async (url: string, init?: RequestInit) => {
   if (u.includes("/community/likes")) return json({ liked: init?.method === "POST", likes: init?.method === "POST" ? 2 : 1 });
   if (u.includes("/community/favorites")) return json({ favorited: init?.method === "POST" });
   if (u.includes("/community/follows/")) { creator.viewerFollows = init?.method === "POST"; creator.followers += init?.method === "POST" ? 1 : -1; return json({ following: creator.viewerFollows, followers: creator.followers }); }
+  if (u.endsWith("/subscriptions/me")) return json({ plan: "FREE" });
   if (u.includes("/users/ana")) return json({ user: creator });
   if (u.includes("/sharing/public/")) return json({ experience: { content: card } });
   if (u.endsWith("/visibility")) {
@@ -74,7 +76,7 @@ window.fetch = (async (url: string, init?: RequestInit) => {
   return realFetch(url as never, init);
 }) as typeof fetch;
 
-const View = { editor: EditorPage, player: PlayPage, minigames: MinigamesPage, gallery: GalleryPage, library: LibraryPage, feed: FeedPage, creator: CreatorPage }[view as "editor"];
+const View = { editor: EditorPage, player: PlayPage, minigames: MinigamesPage, gallery: GalleryPage, library: LibraryPage, feed: FeedPage, creator: CreatorPage, plans: PlansPage }[view as "editor"];
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <AuthProvider>
     <View />

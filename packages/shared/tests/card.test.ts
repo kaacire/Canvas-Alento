@@ -137,3 +137,22 @@ describe("mini-games", () => {
     assert.ok(hangmanLost({ maxErrors: 6 }, s));
   });
 });
+
+import { PLAN_CAPABILITIES, effectivePlan } from "../src/index";
+
+describe("planos", () => {
+  const now = new Date("2026-11-28T12:00:00Z");
+  it("sem assinatura, inativa ou vencida = gratuito", () => {
+    assert.equal(effectivePlan(null, now), "FREE");
+    assert.equal(effectivePlan({ plan: "PREMIUM", status: "CANCELED", expiresAt: null }, now), "FREE");
+    assert.equal(effectivePlan({ plan: "PREMIUM", status: "ACTIVE", expiresAt: "2026-11-01T00:00:00Z" }, now), "FREE");
+  });
+  it("premium ativo e dentro da validade", () => {
+    assert.equal(effectivePlan({ plan: "PREMIUM", status: "ACTIVE", expiresAt: null }, now), "PREMIUM");
+    assert.equal(effectivePlan({ plan: "PREMIUM", status: "ACTIVE", expiresAt: "2027-01-01T00:00:00Z" }, now), "PREMIUM");
+  });
+  it("a quantidade de cards nunca é limitada por plano", () => {
+    assert.equal(PLAN_CAPABILITIES.FREE.maxExperiences, null);
+    assert.equal(PLAN_CAPABILITIES.PREMIUM.maxExperiences, null);
+  });
+});

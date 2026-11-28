@@ -13,6 +13,7 @@ export const feedQuerySchema = z.object({
 });
 
 export const targetSchema = z.object({
-  targetType: z.enum(["EXPERIENCE", "TEMPLATE"]).default("EXPERIENCE"),
+  // Só cards da comunidade recebem curtida/favorito; modelos da plataforma não.
+  targetType: z.literal("EXPERIENCE").default("EXPERIENCE"),
   targetId: z.string().uuid(),
 });

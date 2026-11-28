@@ -287,6 +287,18 @@ describe("comunidade", () => {
   });
 });
 
+describe("planos", () => {
+  it("mostra a comparação e marca o plano do usuário", async () => {
+    const p = await open("?view=plans&auth=1", { width: 1000, height: 800 });
+    await p.waitForSelector(".plans");
+    assert.match(await p.textContent(".plans"), /Criar cards ilimitados/);
+    await p.waitForSelector(".plans-badge");
+    assert.match(await p.textContent("thead th:nth-child(2)"), /Gratuito.*seu plano/);
+    assert.ok(await p.getByRole("button", { name: "Premium: em breve" }).isDisabled());
+    await p.close();
+  });
+});
+
 describe("telas gerais", () => {
   for (const view of ["gallery", "minigames", "library"]) {
     it(`abre ${view} sem erro`, async () => {
