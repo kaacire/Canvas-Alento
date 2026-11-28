@@ -92,3 +92,17 @@ aside nav a.active {
 .mgcat-icon { width: 64px; height: 64px; }
 @media (max-width: 720px) { .shell { flex-direction: column; } .rail { width: auto; } .rail nav { flex-direction: row; flex-wrap: wrap; } }
 
+/* ---- Comunidade ---- */
+.tabs { display: flex; gap: 8px; margin: 12px 0 18px; }
+.tabs button { background: none; border: var(--border-width) solid var(--border); border-radius: 999px; padding: 6px 16px; cursor: pointer; font: inherit; color: var(--text); }
+.tabs button.on { background: var(--accent); color: var(--bg); }
+.fc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
+.fc { display: flex; flex-direction: column; gap: 6px; }
+.fc h3 { margin: 4px 0 0; }
+.fc-thumb { display: block; box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.18); }
+.fc-meta { margin: 0; font-size: 0.85rem; opacity: 0.8; }
+.fc-actions { display: flex; gap: 8px; align-items: center; margin-top: auto; }
+.fc-actions button { background: none; border: var(--border-width) solid var(--border); border-radius: 999px; padding: 4px 12px; cursor: pointer; font: inherit; color: var(--text); }
+.fc-actions .btn { margin-left: auto; text-decoration: none; padding: 6px 14px; }
+.creator { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.ed-note { font-size: .8rem; margin: 0; opacity: .8; }

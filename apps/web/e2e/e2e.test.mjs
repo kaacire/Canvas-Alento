@@ -229,6 +229,64 @@ describe("player", () => {
   });
 });
 
+describe("comunidade", () => {
+  it("feed: lista, pagina e curtir/favoritar pedem login para visitante", async () => {
+    const p = await open("?view=feed", { width: 1100, height: 900 });
+    await p.waitForSelector(".fc");
+    assert.equal(await p.locator(".fc").count(), 2);
+    await p.click("text=Ver mais");
+    await p.waitForFunction(() => document.querySelectorAll(".fc").length === 3);
+    assert.equal(await p.locator("text=Ver mais").count(), 0, "acabou a paginação");
+    await p.click('.fc >> nth=0 >> [aria-label="Curtir"]');
+    const calls = await p.evaluate(() => window.__api);
+    assert.ok(!calls.some((c) => c.includes("/community/likes")), "visitante não curte");
+    await p.close();
+  });
+
+  it("feed logado: curtir e favoritar chamam a API e atualizam a tela", async () => {
+    const p = await open("?view=feed&auth=1", { width: 1100, height: 900 });
+    await p.waitForSelector(".fc");
+    await p.waitForSelector("text=Favoritos"); // abas extras só para quem tem conta
+    const like = p.locator('.fc >> nth=0 >> [aria-label="Curtir"]');
+    assert.match(await like.textContent(), /♡ 1/);
+    await like.click();
+    await p.waitForFunction(() => document.querySelector('.fc [aria-label="Descurtir"]'));
+    assert.match(await p.locator('.fc >> nth=0 >> [aria-label="Descurtir"]').textContent(), /♥ 2/);
+    await p.click('.fc >> nth=0 >> [aria-label="Favoritar"]');
+    await p.waitForSelector('.fc >> nth=0 >> [aria-label="Remover dos favoritos"]');
+    const calls = await p.evaluate(() => window.__api);
+    assert.ok(calls.includes("POST /community/likes") && calls.includes("POST /community/favorites"));
+    await p.click("text=Quem eu sigo");
+    await p.waitForFunction(() => window.__api.some((c) => c.includes("following=1")));
+    await p.close();
+  });
+
+  it("perfil do criador: segue e deixa de seguir", async () => {
+    const p = await open("?view=creator&auth=1", { width: 1100, height: 900 });
+    await p.waitForSelector(".creator");
+    assert.match(await p.textContent(".creator"), /4 seguidores/);
+    await p.getByRole("button", { name: "Seguir", exact: true }).click();
+    await p.getByRole("button", { name: "Seguindo", exact: true }).waitFor();
+    assert.match(await p.textContent(".creator"), /5 seguidores/);
+    await p.getByRole("button", { name: "Seguindo", exact: true }).click();
+    await p.getByRole("button", { name: "Seguir", exact: true }).waitFor();
+    assert.match(await p.textContent(".creator"), /4 seguidores/);
+    const calls = await p.evaluate(() => window.__api);
+    assert.ok(calls.some((c) => c.startsWith("GET /community/feed?owner=ana")), "lista só os cards do criador");
+    await p.close();
+  });
+
+  it("o editor oferece publicar na comunidade", async () => {
+    const p = await open("?view=editor");
+    await p.waitForSelector(".ed-sheet");
+    await p.click(".ed-post");
+    await p.selectOption(".ed-modal select >> nth=0", "PUBLISHED");
+    await p.click("text=Publicar");
+    await p.waitForSelector(".ed-link");
+    await p.close();
+  });
+});
+
 describe("telas gerais", () => {
   for (const view of ["gallery", "minigames", "library"]) {
     it(`abre ${view} sem erro`, async () => {

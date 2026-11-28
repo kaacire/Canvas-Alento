@@ -7,6 +7,8 @@ import { PlayPage } from "../src/pages/PlayPage";
 import { MinigamesPage } from "../src/pages/MinigamesPage";
 import { GalleryPage } from "../src/pages/GalleryPage";
 import { LibraryPage } from "../src/pages/LibraryPage";
+import { FeedPage } from "../src/pages/FeedPage";
+import { CreatorPage } from "../src/pages/CreatorPage";
 import "../src/styles/base.css";
 import "../src/styles/themes/romantic-diary.css";
 import "../src/styles/themes/monochrome.css";
@@ -30,12 +32,32 @@ let card = (() => {
 })();
 
 const w = window as any;
-w.__params = { experienceId: "11111111-1111-1111-1111-111111111111", slug: "demo" };
+w.__params = { experienceId: "11111111-1111-1111-1111-111111111111", slug: "demo", username: "ana" };
+w.__api = [];
+if (q.get("auth")) localStorage.setItem("alento.token", "fake");
+else localStorage.removeItem("alento.token");
+// Feed falso: 3 cards em 2 páginas
+const feedItem = (n: number) => ({
+  id: `00000000-0000-4000-8000-00000000000${n}`, slug: `card-${n}`, title: `Card ${n}`, category: "RELATIONSHIP_LETTERS", theme: "DOODLE",
+  publishedAt: new Date().toISOString(), pageCount: 3, preview: card.pages[0].elements ?? [],
+  owner: { id: "u1", username: "ana", name: "Ana", avatarUrl: null }, likes: n, likedByMe: false, favoritedByMe: false,
+});
+const creator = { id: "u1", username: "ana", name: "Ana", bio: "Faço cartinhas", followers: 4, following: 1, publishedExperiences: 3, viewerFollows: false };
 w.__saves = [];
 const realFetch = window.fetch;
 window.fetch = (async (url: string, init?: RequestInit) => {
   const u = String(url);
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
+  w.__api.push(`${init?.method ?? "GET"} ${u.replace(/^.*\/api/, "")}`);
+  if (u.endsWith("/auth/me")) return json({ user: { id: "me", name: "Davi Teste", email: "d@x.com", username: "davi" } });
+  if (u.includes("/community/feed")) {
+    const second = u.includes("cursor=");
+    return json(second ? { items: [feedItem(3)], nextCursor: null } : { items: [feedItem(1), feedItem(2)], nextCursor: "abc" });
+  }
+  if (u.includes("/community/likes")) return json({ liked: init?.method === "POST", likes: init?.method === "POST" ? 2 : 1 });
+  if (u.includes("/community/favorites")) return json({ favorited: init?.method === "POST" });
+  if (u.includes("/community/follows/")) { creator.viewerFollows = init?.method === "POST"; creator.followers += init?.method === "POST" ? 1 : -1; return json({ following: creator.viewerFollows, followers: creator.followers }); }
+  if (u.includes("/users/ana")) return json({ user: creator });
   if (u.includes("/sharing/public/")) return json({ experience: { content: card } });
   if (u.endsWith("/visibility")) {
     const b = JSON.parse(String(init?.body));
@@ -52,7 +74,7 @@ window.fetch = (async (url: string, init?: RequestInit) => {
   return realFetch(url as never, init);
 }) as typeof fetch;
 
-const View = { editor: EditorPage, player: PlayPage, minigames: MinigamesPage, gallery: GalleryPage, library: LibraryPage }[view as "editor"];
+const View = { editor: EditorPage, player: PlayPage, minigames: MinigamesPage, gallery: GalleryPage, library: LibraryPage, feed: FeedPage, creator: CreatorPage }[view as "editor"];
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <AuthProvider>
     <View />

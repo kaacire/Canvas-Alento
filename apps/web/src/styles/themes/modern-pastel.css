@@ -11,7 +11,6 @@
   --font-title: "Inter", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
 
-
   /* Cores dos elementos do card (ícones, folha, texto do canvas) */
   --art-sheet: #fbf8ff;
   --art-paper: #dcd3f5;
@@ -21,5 +20,4 @@
   --art-line: #7c6bd6;
   --art-ink: #34304a;
   --art-gold: #f5d78e;
-
 }

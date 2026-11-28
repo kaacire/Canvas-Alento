@@ -50,6 +50,7 @@ export const toExperience = (row: Row) => ({
   visibility: row.visibility,
   accessMode: row.accessMode,
   isDraft: row.isDraft,
+  publishedAt: row.publishedAt,
   sourceTemplateId: row.sourceTemplateId,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,

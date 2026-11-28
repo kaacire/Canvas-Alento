@@ -73,9 +73,10 @@ export function ShareDialog({ visibility, accessMode, slug, busy, error, onApply
           <select value={vis} onChange={(e) => setVis(e.target.value as Visibility)}>
             <option value="PRIVATE">Só eu (privado)</option>
             <option value="LINK">Quem tiver o link</option>
-            <option value="PUBLISHED" disabled>Comunidade (em breve)</option>
+            <option value="PUBLISHED">Comunidade (aparece no feed)</option>
           </select>
         </label>
+        {vis === "PUBLISHED" && <p className="ed-note">Qualquer pessoa poderá ver o card no feed da Comunidade e curtir. Você pode voltar para privado quando quiser.</p>}
         {vis !== "PRIVATE" && (
           <label>
             Acesso
@@ -85,7 +86,7 @@ export function ShareDialog({ visibility, accessMode, slug, busy, error, onApply
           </label>
         )}
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="btn" disabled={busy} onClick={() => onApply(vis, access)}>{busy ? "Salvando…" : vis === "PRIVATE" ? "Manter privado" : "Gerar link"}</button>
+        <button className="btn" disabled={busy} onClick={() => onApply(vis, access)}>{busy ? "Salvando…" : vis === "PRIVATE" ? "Manter privado" : vis === "PUBLISHED" ? "Publicar" : "Gerar link"}</button>
         {link && (
           <div className="ed-link">
             <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} />

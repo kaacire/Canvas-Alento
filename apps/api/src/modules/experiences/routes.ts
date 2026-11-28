@@ -113,6 +113,8 @@ router.patch(
       data.isDraft = false;
       if (!current.slug) data.slug = await generateSlug(current.title);
     }
+    // Entrar na comunidade grava a data (ordena o feed); sair não apaga as curtidas, só some do feed.
+    if (visibility === "PUBLISHED" && current.visibility !== "PUBLISHED") data.publishedAt = new Date();
     const row = await prisma.experience.update({ where: { id: current.id }, data });
     res.json({ experience: toExperience(row) });
   }),

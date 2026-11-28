@@ -12,4 +12,4 @@ export * from "./cardValidate";
 export * from "./cardPlay";
 export * from "./minigameLogic";
 export * from "./cardTemplates";
-
+export * from "./community";

@@ -2,7 +2,7 @@ import { Router } from "express";
 import { asyncHandler, HttpError } from "../../lib/http";
 import { verifyPassword } from "../../lib/password";
 import { prisma } from "../../lib/prisma";
-import { requireAuth } from "../../middlewares/auth";
+import { optionalAuth, requireAuth } from "../../middlewares/auth";
 import { rateLimit } from "../../middlewares/rateLimit";
 import { deleteAccountSchema, updateProfileSchema } from "./schemas";
 import { privateUserSelect, toPrivateUser } from "./serializer";
@@ -97,12 +97,14 @@ router.delete(
 
 router.get(
   "/:username",
+  optionalAuth,
   asyncHandler(async (req, res) => {
     const username = String(req.params.username).toLowerCase();
 
     const user = await prisma.user.findUnique({
       where: { username },
       select: {
+        id: true,
         username: true,
         name: true,
         bio: true,
@@ -117,8 +119,13 @@ router.get(
       where: { owner: { username }, visibility: "PUBLISHED", isDraft: false },
     });
 
+    const viewerFollows = req.user
+      ? (await prisma.follow.count({ where: { followerId: req.user.id, followedId: user.id } })) > 0
+      : false;
+
     res.json({
       user: {
+        id: user.id,
         username: user.username,
         name: user.name,
         bio: user.bio,
@@ -127,6 +134,8 @@ router.get(
         followers: user._count.followers,
         following: user._count.following,
         publishedExperiences,
+        /** o visitante logado já segue este criador? */
+        viewerFollows,
       },
     });
   }),

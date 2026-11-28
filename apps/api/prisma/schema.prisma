@@ -171,6 +171,7 @@ model Experience {
   visibility       Visibility @default(PRIVATE)
   accessMode       AccessMode @default(OPEN)
   isDraft          Boolean    @default(true)
+  publishedAt      DateTime? // quando entrou na comunidade (ordena o feed)
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
 
@@ -184,6 +185,7 @@ model Experience {
 
   @@index([ownerId])
   @@index([visibility])
+  @@index([visibility, publishedAt])
 }
 
 model ExperienceCollaborator {
