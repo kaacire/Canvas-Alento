@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -266,13 +265,5 @@ export function EditorPage() {
       {dialog === "share" && <ShareDialog visibility={meta.visibility} accessMode={meta.accessMode} slug={meta.slug} busy={shareBusy} error={shareError} onApply={applyShare} onClose={() => setDialog(null)} />}
       {dialog === "preview" && <div className="ed-preview"><CardPlayer doc={doc} onExit={() => setDialog(null)} /></div>}
     </div>
-=======
-export function EditorPage() {
-  return (
-    <section>
-      <h1>Editor</h1>
-      <p>Personalização controlada: textos, imagens, minigames, música e tema.</p>
-    </section>
->>>>>>> f43830495e56632532a39106561c090fc78554bb
   );
 }

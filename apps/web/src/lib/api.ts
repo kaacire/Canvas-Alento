@@ -1,5 +1,4 @@
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3333/api";
-<<<<<<< HEAD
 const TOKEN_KEY = "alento.token";
 
 export function getToken(): string | null {
@@ -62,15 +61,4 @@ export async function api<T>(path: string, init: Omit<RequestInit, "body"> & { b
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, data.error ?? `HTTP_${res.status}`, data.message);
   return data as T;
-=======
-
-/** Cliente HTTP mínimo. Autenticação ainda não definida. */
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(BASE + path, {
-    headers: { "Content-Type": "application/json" },
-    ...init,
-  });
-  if (!res.ok) throw new Error(`API ${res.status}`);
-  return res.json() as Promise<T>;
->>>>>>> f43830495e56632532a39106561c090fc78554bb
 }

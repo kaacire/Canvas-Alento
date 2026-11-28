@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { CardDocument } from "@hope/shared";
@@ -31,17 +30,4 @@ export function PlayPage() {
   }
   if (!doc) return <section className="center-msg"><p>Abrindo o card…</p></section>;
   return <CardPlayer doc={doc} storageKey={`alento.progress.${slug}`} onExit={() => navigate("/")} />;
-=======
-import { useParams } from "react-router-dom";
-
-export function PlayPage() {
-  const { slug } = useParams<{ slug: string }>();
-  return (
-    <section>
-      <h1>Experiência</h1>
-      <p>Tela do participante: acesso por link, progresso salvo automaticamente.</p>
-      <p>Identificador da experiência: {slug}</p>
-    </section>
-  );
->>>>>>> f43830495e56632532a39106561c090fc78554bb
 }

@@ -56,7 +56,6 @@ aside nav {
 aside nav a.active {
   font-weight: 700;
 }
-<<<<<<< HEAD
 
 /* ---- Navegação e telas gerais ---- */
 .nav-spacer { flex: 1; }
@@ -92,5 +91,4 @@ aside nav a.active {
 .mgcat h3, .mgcat p { margin: 0; }
 .mgcat-icon { width: 64px; height: 64px; }
 @media (max-width: 720px) { .shell { flex-direction: column; } .rail { width: auto; } .rail nav { flex-direction: row; flex-wrap: wrap; } }
-=======
->>>>>>> f43830495e56632532a39106561c090fc78554bb
+

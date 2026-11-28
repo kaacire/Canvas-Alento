@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "../components/navigation/Sidebar";
 import { useAuth } from "../lib/auth";
@@ -18,19 +17,3 @@ export function DashboardLayout() {
     </div>
   );
 }
-=======
-import { Outlet } from "react-router-dom";
-import { Sidebar } from "../components/navigation/Sidebar";
-
-export function DashboardLayout(){
-    return(
-        <div>
-            <Sidebar />
-
-            <main>
-                <Outlet />
-            </main>
-        </div>
-    );
-}
->>>>>>> f43830495e56632532a39106561c090fc78554bb

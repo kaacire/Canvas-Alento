@@ -1,5 +1,4 @@
 import { Router } from "express";
-<<<<<<< HEAD
 import { CARD_TEMPLATES, getCardTemplate } from "@hope/shared";
 import { asyncHandler, HttpError, notImplemented } from "../../lib/http";
 import { prisma } from "../../lib/prisma";
@@ -43,15 +42,3 @@ router.post(
     res.status(201).json({ experience: toExperience(row) });
   }),
 );
-=======
-import { notImplemented } from "../../lib/http";
-
-/** Galeria de templates, criação de templates da comunidade e uso de template (cria cópia) */
-export const router = Router();
-
-router.get("/", notImplemented("templates:GET /"));
-router.get("/:id", notImplemented("templates:GET /:id"));
-router.post("/", notImplemented("templates:POST /"));
-router.patch("/:id", notImplemented("templates:PATCH /:id"));
-router.post("/:id/use", notImplemented("templates:POST /:id/use"));
->>>>>>> f43830495e56632532a39106561c090fc78554bb

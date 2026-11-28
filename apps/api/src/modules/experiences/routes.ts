@@ -1,5 +1,4 @@
 import { Router } from "express";
-<<<<<<< HEAD
 import { createEmptyCard } from "@hope/shared";
 import { asyncHandler } from "../../lib/http";
 import { prisma } from "../../lib/prisma";
@@ -118,17 +117,3 @@ router.patch(
     res.json({ experience: toExperience(row) });
   }),
 );
-=======
-import { notImplemented } from "../../lib/http";
-
-/** Biblioteca pessoal de experiências/rascunhos, tema, música e visibilidade */
-export const router = Router();
-
-router.get("/", notImplemented("experiences:GET /"));
-router.post("/", notImplemented("experiences:POST /"));
-router.get("/:id", notImplemented("experiences:GET /:id"));
-router.patch("/:id", notImplemented("experiences:PATCH /:id"));
-router.delete("/:id", notImplemented("experiences:DELETE /:id"));
-router.patch("/:id/theme", notImplemented("experiences:PATCH /:id/theme"));
-router.patch("/:id/visibility", notImplemented("experiences:PATCH /:id/visibility"));
->>>>>>> f43830495e56632532a39106561c090fc78554bb

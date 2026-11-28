@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CATEGORY_LABELS, THEME_LABELS, type Category, type ThemeKey, type Visibility } from "@hope/shared";
@@ -48,13 +47,6 @@ export function LibraryPage() {
           </li>
         ))}
       </ul>
-=======
-export function LibraryPage() {
-  return (
-    <section>
-      <h1>Biblioteca pessoal</h1>
-      <p>Experiências, rascunhos, minigames salvos e arquivos (Premium).</p>
->>>>>>> f43830495e56632532a39106561c090fc78554bb
     </section>
   );
 }

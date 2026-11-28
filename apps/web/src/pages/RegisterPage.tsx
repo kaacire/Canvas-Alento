@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { friendlyError } from "../lib/api";
@@ -38,13 +37,6 @@ export function RegisterPage() {
         <button className="btn" disabled={busy}>{busy ? "Criando…" : "Criar conta"}</button>
       </form>
       <p>Já tem conta? <Link to="/entrar">Entrar</Link></p>
-=======
-export function RegisterPage() {
-  return (
-    <section>
-      <h1>Criar conta</h1>
-      <p>Autenticação ainda não definida.</p>
->>>>>>> f43830495e56632532a39106561c090fc78554bb
     </section>
   );
 }

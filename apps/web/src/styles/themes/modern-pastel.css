@@ -1,9 +1,5 @@
 /* Moderno com cores pastel */
-<<<<<<< HEAD
 [data-theme="modern-pastel"] {
-=======
-:root[data-theme="modern-pastel"] {
->>>>>>> f43830495e56632532a39106561c090fc78554bb
   --bg: #fbf8ff;
   --surface: #eee8fb;
   --text: #34304a;
@@ -14,7 +10,7 @@
   --radius: 16px;
   --font-title: "Inter", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
-<<<<<<< HEAD
+
 
   /* Cores dos elementos do card (ícones, folha, texto do canvas) */
   --art-sheet: #fbf8ff;
@@ -25,6 +21,5 @@
   --art-line: #7c6bd6;
   --art-ink: #34304a;
   --art-gold: #f5d78e;
-=======
->>>>>>> f43830495e56632532a39106561c090fc78554bb
+
 }

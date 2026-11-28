@@ -102,8 +102,4 @@ router.post(
 
     res.json({ token: issueToken(userId) });
   }),
-<<<<<<< HEAD
 );
-=======
-);
->>>>>>> f43830495e56632532a39106561c090fc78554bb

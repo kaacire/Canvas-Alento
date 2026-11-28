@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { useState } from "react";
 import { MINIGAME_CATALOG, isPlayableMinigame, type MinigamePage } from "@hope/shared";
 import { createMinigamePage } from "@hope/shared";
@@ -33,13 +32,6 @@ export function MinigamesPage() {
           </div>
         </div>
       )}
-=======
-export function MinigamesPage() {
-  return (
-    <section>
-      <h1>Meus minigames</h1>
-      <p>Minigames salvos e reutilizáveis entre experiências.</p>
->>>>>>> f43830495e56632532a39106561c090fc78554bb
     </section>
   );
 }

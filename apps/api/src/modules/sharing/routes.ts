@@ -1,18 +1,13 @@
 import { Router } from "express";
-<<<<<<< HEAD
 import { z } from "zod";
 import { asyncHandler, HttpError } from "../../lib/http";
 import { prisma } from "../../lib/prisma";
 import { optionalAuth, requireAuth } from "../../middlewares/auth";
 import { parseCard } from "../experiences/helpers";
-=======
-import { notImplemented } from "../../lib/http";
->>>>>>> f43830495e56632532a39106561c090fc78554bb
 
 /** Acesso público por link e progresso do participante (sem acesso do criador às respostas) */
 export const router = Router();
 
-<<<<<<< HEAD
 /** Card abrível por link: PRIVATE só aparece para o dono (pré-visualização). */
 async function findPlayable(slug: string, userId: string | undefined) {
   const row = await prisma.experience.findUnique({
@@ -88,9 +83,3 @@ router.delete(
     res.status(204).end();
   }),
 );
-=======
-router.get("/public/:slug", notImplemented("sharing:GET /public/:slug"));
-router.get("/progress/:slug", notImplemented("sharing:GET /progress/:slug"));
-router.put("/progress/:slug", notImplemented("sharing:PUT /progress/:slug"));
-router.delete("/progress/:slug", notImplemented("sharing:DELETE /progress/:slug"));
->>>>>>> f43830495e56632532a39106561c090fc78554bb
