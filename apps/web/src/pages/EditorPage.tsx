@@ -65,6 +65,7 @@ export function EditorPage() {
   const [pageId, setPageId] = useState("");
   const [selId, setSelId] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>("elements");
+  const [menuSignal, setMenuSignal] = useState(0);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [save, setSave] = useState<Save>("idle");
   const [shareBusy, setShareBusy] = useState(false);
@@ -210,6 +211,9 @@ export function EditorPage() {
           <button onClick={() => navigate("/app/modelos")}><span>▤</span>Modelos</button>
           <button className={panel === "text" ? "on" : ""} onClick={() => setPanel(panel === "text" ? null : "text")}><span>T</span>Texto</button>
           <button className={panel === "elements" ? "on" : ""} onClick={() => setPanel(panel === "elements" ? null : "elements")}><span>❖</span>Elementos</button>
+          <button onClick={() => setMenuSignal((n) => n + 1)}><span>✳</span>Mini-games</button>
+          <button disabled title="Em breve"><span>◉</span>Cores <small>em breve</small></button>
+          <button disabled title="Em breve"><span>◇</span>Formas <small>em breve</small></button>
           <button className={panel === "photos" ? "on" : ""} onClick={() => setPanel(panel === "photos" ? null : "photos")}><span>▣</span>Fotos</button>
         </nav>
 
@@ -268,7 +272,8 @@ export function EditorPage() {
             onAddGame={(g) => isPlayableMinigame(g) && addPageAndSelect(createMinigamePage(g))}
             onDuplicate={() => apply((d) => duplicatePage(d, pageId))}
             onDelete={deletePage}
-            onMove={(dir) => { const i = doc.pages.findIndex((p) => p.id === pageId); apply((d) => movePage(d, i, i + dir)); }} />
+            onMove={(dir) => { const i = doc.pages.findIndex((p) => p.id === pageId); apply((d) => movePage(d, i, i + dir)); }}
+            openMenuSignal={menuSignal} />
         </main>
       </div>
 
