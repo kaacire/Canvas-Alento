@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
-const PHRASES = ["É um belo dia.", "Floresça no seu tempo.", "Guarde o que importa.", "Pequenos gestos.", "Feito com carinho."];
+const PHRASES = ["É um belo dia.", "No seu tempo.", "Guarde carinho.", "Pequenos gestos.", "Com carinho."];
 
 function GardenIllustration() {
   return (
@@ -37,7 +38,7 @@ export function HeaderGarden() {
   return (
     <header className="garden-header">
       <div className="garden-brand">
-        <a href="/app" aria-label="Alento — início">Alento</a>
+        <Link to="/app" aria-label="Alento — início">Alento</Link>
         <span>um lugar para guardar o que importa</span>
       </div>
       <div className="garden-scene">
