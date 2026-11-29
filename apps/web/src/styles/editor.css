@@ -117,3 +117,46 @@
 .ed-pair { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 6px; margin-bottom: 6px; }
 .ed-pair button { border: 1px solid rgba(0,0,0,.25); border-radius: 6px; background: transparent; cursor: pointer; padding: 0 8px; }
 .ed-pair button:disabled { opacity: .4; cursor: default; }
+
+
+/* Redesign do editor — preserva o canvas vertical e os controles existentes */
+.ed {
+  --e-rail: #795C54;
+  --e-panel: #75816A;
+  --e-bg: #F5EBDD;
+  --e-text: #FFFDF7;
+  background: var(--e-bg);
+}
+.ed-top { background: #795C54; border-bottom: 3px solid #75816A; }
+.ed-top .ed-post { background: #FFFDF7; color: #843F4C; border-color: #FFFDF7; border-radius: 999px; }
+.ed-rail { width: 108px; background: #795C54; }
+.ed-rail button { min-height: 64px; padding: 10px 5px; color: #FFFDF7; }
+.ed-rail button span { font-size: 1.45rem; }
+.ed-rail button.on { background: #75816A; box-shadow: inset 3px 0 #FFFDF7; }
+.ed-rail button:disabled { opacity: .52; cursor: not-allowed; }
+.ed-rail button small { font-size: .58rem; line-height: 1; opacity: .8; }
+.ed-panel { width: 286px; background: #75816A; color: #FFFDF7; padding: 18px; }
+.ed-icons { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ed-icons button { background: rgba(255,253,247,.16); border: 1px solid rgba(255,253,247,.24); }
+.ed-icons button:hover:not(:disabled) { background: rgba(255,253,247,.3); }
+.ed-textpanel button { background: #FFFDF7; border: 1px solid #795C54; }
+.ed-inspector-slot, .ed-strip { background: #EBDDC9; border-color: rgba(121,92,84,.35); }
+.ed-inspector select, .ed-inspector button { border-color: rgba(121,92,84,.45); background: #FFFDF7; color: #4A362F; }
+.ed-addbtn { background: #843F4C; border-radius: 999px; }
+.ed-thumb.active { border-color: #843F4C; box-shadow: 0 0 0 2px rgba(132,63,76,.2); }
+.ed-thumb span { background: #795C54; }
+.ed-stage { background: #F5EBDD; }
+.ed-sheet-wrap { box-shadow: 8px 9px 0 rgba(121,92,84,.22); }
+.ed-modal { background: #FFFDF7; border: 1px solid rgba(121,92,84,.3); }
+.ed-mgform { background: #FFFDF7; border-color: rgba(121,92,84,.35); }
+.ed-mgform h3, .ed-modal h2 { color: #843F4C; }
+.ed-upload { background: #795C54; }
+.ed-rail button:focus-visible, .ed-panel button:focus-visible, .ed-top button:focus-visible {
+  outline: 3px solid #E3B95F; outline-offset: -2px;
+}
+@media (max-width: 720px) {
+  .ed-rail { width: 72px; }
+  .ed-panel { width: min(230px, 42vw); padding: 10px; }
+  .ed-icons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ed-rail button { min-height: 58px; }
+}
