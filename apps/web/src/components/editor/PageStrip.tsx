@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CARD_MAX_PAGES, MINIGAME_CATALOG, type CardDocument, type CardPage } from "@hope/shared";
 import { CardIconArt } from "../card/CardIcon";
 import { CardSheet } from "../card/CardSheet";
@@ -12,6 +12,7 @@ interface Props {
   onDuplicate(): void;
   onDelete(): void;
   onMove(dir: -1 | 1): void;
+  openMenuSignal?: number;
 }
 
 function Thumb({ doc, page }: { doc: CardDocument; page: CardPage }) {
@@ -25,8 +26,9 @@ function Thumb({ doc, page }: { doc: CardDocument; page: CardPage }) {
   );
 }
 
-export function PageStrip({ doc, pageId, onSelect, onAddBlank, onAddGame, onDuplicate, onDelete, onMove }: Props) {
+export function PageStrip({ doc, pageId, onSelect, onAddBlank, onAddGame, onDuplicate, onDelete, onMove, openMenuSignal }: Props) {
   const [menu, setMenu] = useState(false);
+  useEffect(() => { if (openMenuSignal) setMenu(true); }, [openMenuSignal]);
   const full = doc.pages.length >= CARD_MAX_PAGES;
   const index = doc.pages.findIndex((p) => p.id === pageId);
   return (
