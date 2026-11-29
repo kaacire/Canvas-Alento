@@ -129,3 +129,91 @@ aside nav a.active {
 .btn-ghost { background: transparent; color: inherit; border: 1px solid currentColor; }
 .btn-danger { background: #a02a2a; color: #fff; }
 .settings-danger h2 { color: #a02a2a; }
+
+
+/* ---- Redesign Alento: papel, jardim e navegação ---- */
+:root {
+  --al-paper: #F5EBDD;
+  --al-pink: #C9AFA0;
+  --al-brown: #795C54;
+  --al-sage: #75816A;
+  --al-wine: #843F4C;
+  --al-ink: #4A362F;
+  --al-white: #FFFDF7;
+}
+body { background: var(--al-paper); color: var(--al-ink); }
+.public-shell { min-height: 100vh; padding: 0 clamp(16px, 4vw, 64px) 48px; }
+.garden-header {
+  min-height: 138px; display: flex; align-items: center; justify-content: space-between;
+  gap: 24px; max-width: 1320px; margin: 0 auto; padding: 14px 0 0;
+  border-bottom: 1px solid rgba(121,92,84,.42);
+}
+.garden-brand { display: flex; flex-direction: column; gap: 2px; flex: 0 0 auto; }
+.garden-brand a {
+  color: var(--al-wine); font: 700 48px/.95 var(--font-title); text-decoration: none;
+  letter-spacing: -1px;
+}
+.garden-brand span { color: var(--al-brown); font: 11px/1.4 var(--font-body); letter-spacing: .02em; }
+.garden-scene { position: relative; width: min(560px, 58%); height: 112px; display: flex; align-items: flex-start; justify-content: center; }
+.garden-phrase { position: absolute; top: 4px; right: 10%; color: var(--al-sage); font: italic 16px var(--font-title); }
+.garden-art { position: absolute; bottom: 0; width: 100%; height: 92px; overflow: visible; fill: none; stroke: var(--al-brown); stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+.garden-art .garden-grass { stroke: var(--al-sage); }
+.garden-art .garden-flower { stroke: var(--al-wine); fill: var(--al-pink); }
+.garden-art .garden-flower circle:last-of-type { fill: var(--al-wine); stroke: none; }
+.garden-art .garden-flower-two { stroke: var(--al-sage); fill: #C9AFA0; }
+.garden-art .garden-butterfly { stroke: var(--al-wine); stroke-width: 1.7; }
+.garden-art .garden-leaf { fill: #75816A; stroke: none; opacity: .85; }
+.nav {
+  max-width: 1320px; margin: 0 auto; display: flex; align-items: center; flex-wrap: wrap;
+  gap: 8px 24px; padding: 12px 0 18px; border-bottom: 1px solid rgba(121,92,84,.28);
+}
+.nav a { color: var(--al-brown); text-decoration: none; font: 600 13px var(--font-body); padding: 8px 0; }
+.nav a.active { color: var(--al-wine); text-decoration: none; box-shadow: inset 0 -2px var(--al-wine); }
+.nav .nav-cta { color: var(--al-white); background: var(--al-wine); border-radius: 999px; padding: 9px 16px; box-shadow: none; }
+.linkbtn { color: var(--al-brown); }
+.page { max-width: 1120px; margin: 0 auto; padding: 32px 0; }
+.shell { min-height: 100vh; display: flex; background: var(--al-paper); }
+.rail {
+  width: 218px; flex: 0 0 218px; min-height: 100vh; display: flex; flex-direction: column;
+  gap: 28px; padding: 24px 16px; background: var(--al-brown); color: var(--al-white);
+}
+.rail-logo {
+  display: grid; place-items: center; width: 44px; height: 44px; margin: 0 0 8px 8px;
+  border: 1px solid rgba(255,253,247,.7); border-radius: 50%; color: var(--al-white);
+  font: 700 28px var(--font-title); text-decoration: none;
+}
+.rail nav { display: flex; flex-direction: column; gap: 7px; }
+.rail .rail-link, .rail .rail-settings {
+  display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 9px 12px;
+  border-radius: 9px; color: var(--al-white); text-decoration: none; font: 13px var(--font-body);
+}
+.rail .rail-link.active { background: var(--al-sage); color: var(--al-white); font-weight: 700; }
+.rail-icon { width: 20px; text-align: center; font: 20px/1 var(--font-title); }
+.rail-settings { margin-top: auto; }
+.shell-main { flex: 1; min-width: 0; max-width: none; padding: 0 clamp(20px, 3vw, 48px) 48px; }
+.shell-main > .garden-header { max-width: 1320px; margin-bottom: 28px; }
+.shell-main > section { max-width: 1120px; margin: 0 auto; }
+h1, h2, h3 { color: var(--al-ink); }
+.btn { background: var(--al-wine); color: var(--al-white); border-radius: 999px; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--al-sage); outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .garden-header { min-height: 116px; }
+  .garden-brand a { font-size: 40px; }
+  .garden-brand span { max-width: 150px; }
+  .garden-scene { width: 55%; height: 96px; }
+  .garden-phrase { font-size: 13px; right: 0; }
+  .garden-art { height: 78px; }
+  .shell { flex-direction: column; }
+  .rail { width: 100%; min-height: 0; flex: none; padding: 10px 12px; gap: 8px; }
+  .rail-logo { display: none; }
+  .rail nav { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 4px; }
+  .rail .rail-link { flex: 0 0 auto; flex-direction: column; gap: 3px; padding: 7px 10px; font-size: 11px; }
+  .rail-icon { font-size: 18px; }
+  .rail-settings { margin: 0; align-self: flex-end; min-height: 32px; padding: 4px 8px; }
+  .shell-main { padding: 0 16px 32px; }
+  .shell-main > .garden-header { margin-bottom: 18px; }
+  .nav { gap: 4px 14px; }
+  .page { padding: 24px 0; }
+}
