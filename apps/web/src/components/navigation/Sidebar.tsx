@@ -1,19 +1,30 @@
 import { NavLink } from "react-router-dom";
 
-/** Trilho lateral da área logada (Início / Modelos / Mini-games / Biblioteca). */
+const items = [
+  { to: "/app", label: "Início", icon: "⌂", end: true },
+  { to: "/app/modelos", label: "Modelos", icon: "▤" },
+  { to: "/app/minigames", label: "Mini-games", icon: "✳" },
+  { to: "/comunidade", label: "Comunidade", icon: "♡" },
+  { to: "/app/criar", label: "Criar", icon: "+" },
+  { to: "/app/biblioteca", label: "Biblioteca", icon: "▧" },
+  { to: "/app/perfil", label: "Perfil", icon: "◯" },
+];
+
 export function Sidebar() {
   return (
     <aside className="rail">
-      <h2>Alento</h2>
-      <nav>
-        <NavLink to="/app" end>Início</NavLink>
-        <NavLink to="/app/modelos">Modelos</NavLink>
-        <NavLink to="/app/minigames">Mini-games</NavLink>
-        <NavLink to="/app/biblioteca">Biblioteca</NavLink>
-        <NavLink to="/app/criar">Criar do zero</NavLink>
-        <NavLink to="/app/perfil">Perfil</NavLink>
-        <NavLink to="/app/configuracoes">Configurações</NavLink>
+      <a className="rail-logo" href="/app" aria-label="Alento — início">a.</a>
+      <nav aria-label="Navegação principal">
+        {items.map((item) => (
+          <NavLink key={item.to} to={item.to} end={item.end} className="rail-link">
+            <span className="rail-icon" aria-hidden="true">{item.icon}</span>
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
       </nav>
+      <NavLink to="/app/configuracoes" className="rail-settings">
+        <span aria-hidden="true">⚙</span><span>Configurações</span>
+      </NavLink>
     </aside>
   );
 }
