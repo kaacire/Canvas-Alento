@@ -13,6 +13,7 @@ import {
   IMAGE_RATIO_MAX,
   IMAGE_RATIO_MIN,
   MINIGAME_LIMITS as L,
+  TANGRAM_SHAPES,
   TEXT_ALIGNS,
   TEXT_ROLES,
   TEXT_SIZE_MAX,
@@ -144,6 +145,39 @@ function cleanMinigame(raw: Obj, id: string, errors: string[], where: string): C
       }
       return { id, kind: "minigame", game, config: { ...head, icons } };
     }
+    case "match-pairs": {
+      const list = Array.isArray(c.pairs) ? c.pairs : [];
+      const pairs = list
+        .filter(isObj)
+        .map((p) => ({ icon: oneOf(CARD_ICONS, p.icon, "heart"), text: str(p.text, L.text.pairLabel).trim() }))
+        .filter((p) => p.text.length > 0)
+        .slice(0, L.matchPairs.pairs[1]);
+      if (pairs.length < L.matchPairs.pairs[0]) {
+        errors.push(`${where}: o "Ligue os pares" precisa de pelo menos ${L.matchPairs.pairs[0]} pares com texto`);
+        return null;
+      }
+      return { id, kind: "minigame", game, config: { ...head, pairs } };
+    }
+    case "spot-differences":
+      return {
+        id, kind: "minigame", game,
+        config: { ...head, cols: int(c.cols, 3, L.spot.cols), rows: int(c.rows, 4, L.spot.rows), differences: int(c.differences, 3, L.spot.differences), variant: int(c.variant, 0, L.spot.variant) },
+      };
+    case "tangram":
+      return { id, kind: "minigame", game, config: { ...head, shape: oneOf(TANGRAM_SHAPES, c.shape, "house") } };
+    case "silhouette": {
+      const icons = [...new Set((Array.isArray(c.icons) ? c.icons : []).filter((x): x is CardIcon => CARD_ICONS.includes(x as CardIcon)))].slice(0, L.silhouette.rounds[1]);
+      if (icons.length < L.silhouette.rounds[0]) {
+        errors.push(`${where}: "Acerte a silhueta" precisa de pelo menos ${L.silhouette.rounds[0]} desenhos diferentes`);
+        return null;
+      }
+      return { id, kind: "minigame", game, config: { ...head, icons } };
+    }
+    case "whack-a-mole":
+      return {
+        id, kind: "minigame", game,
+        config: { ...head, icon: oneOf(CARD_ICONS, c.icon, "heart"), hits: int(c.hits, 5, L.whack.hits), speedMs: int(c.speedMs, 1000, L.whack.speedMs) },
+      };
     case "hangman": {
       const word = str(c.word, L.hangman.letters[1]).toUpperCase().replace(/[^A-Z ]/g, "").replace(/\s+/g, " ").trim();
       const letters = word.replace(/ /g, "").length;

@@ -44,6 +44,9 @@ const MESSAGES: Record<string, string> = {
   FILE_TOO_LARGE: "A imagem é grande demais (máximo 8 MB).",
   EMPTY_FILE: "O arquivo está vazio.",
   MEDIA_NOT_OWNED: "O card usa uma foto que não está mais na sua biblioteca.",
+  HAS_PUBLISHED_TEMPLATES: "Despublique seus modelos antes de excluir a conta.",
+  FILES_IN_USE: "Algumas das suas fotos estão em uso por outras pessoas.",
+  MINIGAMES_IN_USE: "Alguns dos seus mini-games estão em uso por outras pessoas.",
   RATE_LIMITED: "Muitas tentativas. Tente de novo em alguns minutos.",
 };
 

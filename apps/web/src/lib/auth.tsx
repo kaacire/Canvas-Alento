@@ -6,6 +6,9 @@ export interface AuthUser {
   name: string;
   email: string;
   username: string | null;
+  bio?: string | null;
+  avatarUrl?: string | null;
+  plan?: string;
   [key: string]: unknown;
 }
 
@@ -15,6 +18,8 @@ interface AuthState {
   login(email: string, password: string): Promise<void>;
   register(data: { name: string; email: string; username: string; password: string }): Promise<void>;
   logout(): void;
+  /** Atualiza os dados do usuário logado na tela (depois de editar o perfil). */
+  updateUser(patch: Partial<AuthUser>): void;
 }
 
 const Ctx = createContext<AuthState | null>(null);
@@ -46,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setToken(null);
         setUser(null);
       },
+      updateUser: (patch) => setUser((u) => (u ? { ...u, ...patch } : u)),
     }),
     [user, loading, finish],
   );

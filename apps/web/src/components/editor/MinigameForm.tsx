@@ -1,4 +1,4 @@
-import { CARD_ICONS, CARD_ICON_LABELS, MINIGAME_CATALOG, MINIGAME_LIMITS as L, type CardIcon, type MinigamePage } from "@hope/shared";
+import { CARD_ICONS, CARD_ICON_LABELS, MINIGAME_CATALOG, MINIGAME_LIMITS as L, TANGRAM_SHAPES, TANGRAM_SHAPE_LABELS, type CardIcon, type MatchPair, type MinigamePage } from "@hope/shared";
 
 interface Props {
   page: MinigamePage;
@@ -9,6 +9,15 @@ const Num = ({ label, value, min, max, step = 1, onChange }: { label: string; va
   <label>
     {label}
     <input type="number" value={value} min={min} max={max} step={step} onChange={(e) => onChange(Math.min(max, Math.max(min, Number(e.target.value) || min)))} />
+  </label>
+);
+
+const IconSelect = ({ value, label, onChange }: { value: CardIcon; label: string; onChange(v: CardIcon): void }) => (
+  <label>
+    {label}
+    <select value={value} onChange={(e) => onChange(e.target.value as CardIcon)}>
+      {CARD_ICONS.map((i) => <option key={i} value={i}>{CARD_ICON_LABELS[i]}</option>)}
+    </select>
   </label>
 );
 
@@ -85,6 +94,66 @@ export function MinigameForm({ page, onChange }: Props) {
             })}
           </div>
         </fieldset>
+      )}
+      {page.game === "match-pairs" && (
+        <fieldset>
+          <legend>Pares ({c.pairs.length}, de {L.matchPairs.pairs[0]} a {L.matchPairs.pairs[1]})</legend>
+          {(c.pairs as MatchPair[]).map((p, i) => {
+            const update = (patch: Partial<MatchPair>) => set({ pairs: c.pairs.map((x: MatchPair, j: number) => (j === i ? { ...x, ...patch } : x)) });
+            return (
+              <div className="row ed-pair" key={i}>
+                <select aria-label={`Desenho do par ${i + 1}`} value={p.icon} onChange={(e) => update({ icon: e.target.value as CardIcon })}>
+                  {CARD_ICONS.map((ic) => <option key={ic} value={ic}>{CARD_ICON_LABELS[ic]}</option>)}
+                </select>
+                <input aria-label={`Texto do par ${i + 1}`} value={p.text} maxLength={L.text.pairLabel} onChange={(e) => update({ text: e.target.value })} />
+                <button type="button" aria-label={`Remover par ${i + 1}`} disabled={c.pairs.length <= L.matchPairs.pairs[0]} onClick={() => set({ pairs: c.pairs.filter((_: MatchPair, j: number) => j !== i) })}>×</button>
+              </div>
+            );
+          })}
+          <button type="button" disabled={c.pairs.length >= L.matchPairs.pairs[1]} onClick={() => set({ pairs: [...c.pairs, { icon: "star", text: "Novo par" }] })}>+ Adicionar par</button>
+        </fieldset>
+      )}
+      {page.game === "spot-differences" && (
+        <>
+          <div className="row">
+            <Num label="Colunas" value={c.cols} min={L.spot.cols[0]} max={L.spot.cols[1]} onChange={(v) => set({ cols: v })} />
+            <Num label="Linhas" value={c.rows} min={L.spot.rows[0]} max={L.spot.rows[1]} onChange={(v) => set({ rows: v })} />
+            <Num label="Diferenças" value={c.differences} min={L.spot.differences[0]} max={L.spot.differences[1]} onChange={(v) => set({ differences: v })} />
+          </div>
+          <button type="button" onClick={() => set({ variant: (c.variant + 1) % (L.spot.variant[1] + 1) })}>🎲 Novo sorteio de imagem</button>
+        </>
+      )}
+      {page.game === "tangram" && (
+        <label>
+          Silhueta
+          <select value={c.shape} onChange={(e) => set({ shape: e.target.value })}>
+            {TANGRAM_SHAPES.map((sh) => <option key={sh} value={sh}>{TANGRAM_SHAPE_LABELS[sh]}</option>)}
+          </select>
+        </label>
+      )}
+      {page.game === "silhouette" && (
+        <fieldset>
+          <legend>Desenhos escondidos ({c.icons.length} rodadas, de {L.silhouette.rounds[0]} a {L.silhouette.rounds[1]})</legend>
+          <div className="ed-chips">
+            {CARD_ICONS.map((i: CardIcon) => {
+              const on = c.icons.includes(i);
+              const toggle = () => {
+                const next = on ? c.icons.filter((x: CardIcon) => x !== i) : [...c.icons, i];
+                if (next.length >= L.silhouette.rounds[0] && next.length <= L.silhouette.rounds[1]) set({ icons: next });
+              };
+              return <button key={i} type="button" className={on ? "on" : ""} onClick={toggle}>{CARD_ICON_LABELS[i]}</button>;
+            })}
+          </div>
+        </fieldset>
+      )}
+      {page.game === "whack-a-mole" && (
+        <>
+          <IconSelect label="Quem aparece" value={c.icon} onChange={(v) => set({ icon: v })} />
+          <div className="row">
+            <Num label="Acertos para vencer" value={c.hits} min={L.whack.hits[0]} max={L.whack.hits[1]} onChange={(v) => set({ hits: v })} />
+            <Num label="Tempo visível (ms)" value={c.speedMs} min={L.whack.speedMs[0]} max={L.whack.speedMs[1]} step={100} onChange={(v) => set({ speedMs: v })} />
+          </div>
+        </>
       )}
       {page.game === "hangman" && (
         <>

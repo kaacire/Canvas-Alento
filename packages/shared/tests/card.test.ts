@@ -5,6 +5,8 @@ import {
   createMinigamePage, createRng, createTextElement, duplicatePage, generateMaze, hangmanGuess, hangmanLost, hangmanStart,
   hangmanWon, hashSeed, initialProgress, isPuzzleSolved, mazeSolvable, movePage, playOrder, redo, removePage,
   restoreProgress, shufflePuzzle, undo, updateElement, validateCard, breakCoalescing, checkLock, spinDigit,
+  MINIGAME_CATALOG, CARD_MINIGAMES, TANGRAM_SHAPES, tangramBoard, solveTangram, rotateTimes, normalizeCells, canPlace,
+  buildMatchBoard, buildSpotScene, buildSilhouetteRounds, nextWhackHole, WHACK_HOLES,
   type CardDocument, type ContentPage,
 } from "../src/index";
 
@@ -194,5 +196,115 @@ describe("fotos", () => {
     const rw = validateCard(wild);
     assert.ok(rw.ok && (rw.value.pages[0] as ContentPage).elements.at(-1)!.type === "image");
     if (rw.ok) assert.equal(((rw.value.pages[0] as ContentPage).elements.at(-1) as any).ratio, 10);
+  });
+});
+
+describe("mini-games novos", () => {
+  it("todo jogo do catálogo está disponível, existe em CARD_MINIGAMES e começa válido", () => {
+    for (const m of MINIGAME_CATALOG) assert.ok(m.available, `${m.id} ainda está como "em breve"`);
+    for (const g of CARD_MINIGAMES) {
+      assert.ok(MINIGAME_CATALOG.some((m) => m.id === g), g);
+      const d = addPage(createEmptyCard(), createMinigamePage(g));
+      const r = validateCard(d);
+      assert.ok(r.ok, `${g}: ${!r.ok && r.errors.join("; ")}`);
+    }
+  });
+
+  it("tangram: toda silhueta tem peças conexas e solução", () => {
+    for (const shape of TANGRAM_SHAPES) {
+      const board = tangramBoard(shape);
+      assert.ok(board.pieces.length >= 3 && board.pieces.length <= 6, shape);
+      const total = board.pieces.reduce((n, p) => n + p.cells.length, 0);
+      assert.equal(total, board.filled.size, `${shape}: as peças precisam cobrir a silhueta toda`);
+      for (const p of board.pieces) {
+        const set = new Set(p.cells.map(([r, c]) => `${r},${c}`));
+        const seen = new Set<string>([[...set][0]]);
+        const queue = [[...set][0]];
+        while (queue.length) {
+          const [r, c] = queue.pop()!.split(",").map(Number);
+          for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const k = `${r + dr},${c + dc}`;
+            if (set.has(k) && !seen.has(k)) { seen.add(k); queue.push(k); }
+          }
+        }
+        assert.equal(seen.size, set.size, `${shape}: a peça ${p.id} está partida`);
+      }
+      assert.ok(solveTangram(board), `${shape}: sem solução`);
+    }
+  });
+
+  it("tangram: girar 4 vezes volta ao início e encaixar respeita a silhueta", () => {
+    const board = tangramBoard("house");
+    const piece = board.pieces[0].cells;
+    assert.deepEqual(rotateTimes(piece, 4), normalizeCells(piece));
+    assert.deepEqual(rotateTimes(piece, 0), normalizeCells(piece));
+    const sq = board.pieces.find((p) => p.id === "C")!.cells;
+    assert.ok(canPlace(board, new Set(), sq, [3, 0]));
+    assert.equal(canPlace(board, new Set(), sq, [0, 0]), false);
+    assert.equal(canPlace(board, new Set(["3,0"]), sq, [3, 0]), false);
+  });
+
+  it("ligue os pares: as duas colunas têm todos os pares e não ficam na mesma ordem", () => {
+    const pairs = createMinigamePage("match-pairs").kind === "minigame" ? (createMinigamePage("match-pairs").config as any).pairs : [];
+    for (let s = 1; s <= 20; s++) {
+      const b = buildMatchBoard({ pairs }, createRng(s));
+      assert.deepEqual([...b.left].sort(), [0, 1, 2]);
+      assert.deepEqual([...b.right].sort(), [0, 1, 2]);
+      assert.equal(b.left.every((v, i) => v === b.right[i]), false);
+    }
+  });
+
+  it("ache os erros: muda exatamente as posições marcadas, sempre igual para a mesma semente", () => {
+    const cfg = { cols: 3, rows: 4, differences: 4, variant: 2 };
+    const a = buildSpotScene(cfg, "pagina-x");
+    const b = buildSpotScene(cfg, "pagina-x");
+    assert.deepEqual(a, b);
+    assert.equal(a.diffs.length, 4);
+    a.top.forEach((icon, i) => assert.equal(icon !== a.bottom[i], a.diffs.includes(i)));
+    assert.notDeepEqual(buildSpotScene({ ...cfg, variant: 3 }, "pagina-x").top, a.top);
+  });
+
+  it("silhueta: cada rodada tem 4 opções diferentes incluindo a resposta", () => {
+    const rounds = buildSilhouetteRounds({ icons: ["heart", "sun", "key"] }, createRng(7));
+    assert.equal(rounds.length, 3);
+    for (const r of rounds) {
+      assert.equal(new Set(r.options).size, 4);
+      assert.ok(r.options.includes(r.answer));
+    }
+  });
+
+  it("toupeira: nunca aparece duas vezes seguidas no mesmo buraco", () => {
+    const rng = createRng(42);
+    let prev: number | null = null;
+    for (let i = 0; i < 500; i++) {
+      const h = nextWhackHole(rng, prev);
+      assert.ok(h >= 0 && h < WHACK_HOLES);
+      assert.notEqual(h, prev);
+      prev = h;
+    }
+  });
+
+  it("validação corrige excessos e recusa o que não dá para jogar", () => {
+    const make = (game: string, config: unknown) => ({ ...createEmptyCard(), pages: [{ id: "g", kind: "minigame", game, config }] });
+    assert.equal(validateCard(make("match-pairs", { pairs: [{ icon: "heart", text: "só um" }] })).ok, false);
+    assert.equal(validateCard(make("match-pairs", { pairs: [{ icon: "heart", text: "  " }, { icon: "sun", text: "b" }] })).ok, false);
+    const many = Array.from({ length: 9 }, (_, i) => ({ icon: "heart", text: `par ${i}` }));
+    const r = validateCard(make("match-pairs", { pairs: many }));
+    assert.ok(r.ok && (r.value.pages[0] as any).config.pairs.length === 5);
+    assert.equal(validateCard(make("silhouette", { icons: ["heart", "heart"] })).ok, false);
+    const w = validateCard(make("whack-a-mole", { icon: "x", hits: 999, speedMs: 1 }));
+    assert.ok(w.ok);
+    if (w.ok) {
+      const c = (w.value.pages[0] as any).config;
+      assert.deepEqual([c.icon, c.hits, c.speedMs], ["heart", 15, 500]);
+    }
+    const t = validateCard(make("tangram", { shape: "castelo" }));
+    assert.ok(t.ok && (t.value.pages[0] as any).config.shape === "house");
+    const s = validateCard(make("spot-differences", { cols: 99, rows: 1, differences: 50, variant: -4 }));
+    assert.ok(s.ok);
+    if (s.ok) {
+      const c = (s.value.pages[0] as any).config;
+      assert.deepEqual([c.cols, c.rows, c.differences, c.variant], [4, 3, 5, 0]);
+    }
   });
 });

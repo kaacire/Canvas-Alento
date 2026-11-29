@@ -313,6 +313,156 @@ describe("comunidade", () => {
   });
 });
 
+describe("mini-games novos", () => {
+  it("resolve ligue os pares, ache os erros, tangram, silhueta e toupeira", async () => {
+    const p = await open("?view=player&tpl=empty&games=match-pairs,spot-differences,tangram,silhouette,whack-a-mole", { width: 420, height: 800 });
+    await p.waitForSelector(".pl-door");
+    await p.click(".pl-door >> nth=0");
+    await p.waitForSelector(".pl-leaf");
+    const next = async () => {
+      await p.click(".pl-next");
+      await p.waitForTimeout(1050);
+    };
+    await next(); // ligue os pares
+    assert.ok(await p.locator(".pl-next").isDisabled(), "bloqueado até resolver");
+    const answer = { "Coração": "Amor", Sol: "Manhãs com você", Lua: "Noites de conversa" };
+    // errar primeiro não pode travar nada
+    await p.locator(".mg-match-icon").first().click();
+    const firstLabel = await p.locator(".mg-match-icon").first().getAttribute("aria-label");
+    const wrongText = Object.values(answer).find((t) => t !== answer[firstLabel]);
+    await p.locator(".mg-match-text", { hasText: wrongText }).click();
+    assert.equal(await p.locator(".mg-match-item.done").count(), 0);
+    for (const [icon, text] of Object.entries(answer)) {
+      await p.locator(`.mg-match-icon[aria-label="${icon}"]`).click();
+      await p.locator(".mg-match-text", { hasText: text }).click();
+    }
+    await p.waitForSelector(".mg-win");
+    await next(); // ache os erros
+    assert.ok(await p.locator(".pl-next").isDisabled());
+    const top = await p.locator('[aria-label="Imagem da esquerda"] .mg-spot-cell').evaluateAll((els) => els.map((e) => e.dataset.icon));
+    const bottom = await p.locator('[aria-label="Imagem da direita"] .mg-spot-cell').evaluateAll((els) => els.map((e) => e.dataset.icon));
+    const diffs = top.map((icon, i) => (icon !== bottom[i] ? i : -1)).filter((i) => i >= 0);
+    assert.equal(diffs.length, 3, "a cena padrão tem 3 diferenças");
+    const same = top.findIndex((icon, i) => icon === bottom[i]);
+    await p.locator('[aria-label="Imagem da direita"] .mg-spot-cell').nth(same).click();
+    assert.equal(await p.locator(".mg-spot-cell.found").count(), 0, "erro não conta como achado");
+    for (const i of diffs) await p.locator('[aria-label="Imagem da direita"] .mg-spot-cell').nth(i).click();
+    await p.waitForSelector(".mg-win");
+    await next(); // tangram (casa)
+    assert.ok(await p.locator(".pl-next").isDisabled());
+    // Procura com volta atrás clicando na própria tela (tocar numa peça encaixada a devolve à bandeja).
+    const solved = await p.evaluate(async () => {
+      const q = (s) => [...document.querySelectorAll(s)];
+      const cells = q(".mg-tg-cell");
+      const won = () => !!document.querySelector(".mg-win");
+      // o React aplica o clique no fim da tarefa; esperar um instante antes de olhar a tela de novo
+      const click = async (el) => {
+        el.click();
+        await new Promise((r) => setTimeout(r, 0));
+      };
+      const solve = async () => {
+        if (won()) return true;
+        const before = q(".mg-tg-piece").length;
+        if (!before) return false;
+        await click(q(".mg-tg-piece")[0]);
+        for (let rot = 0; rot < 4; rot++) {
+          for (let i = 0; i < cells.length; i++) {
+            if (cells[i].classList.contains("on")) continue;
+            await click(cells[i]);
+            if (!(q(".mg-tg-piece").length < before || won())) continue;
+            if (await solve()) return true;
+            await click(cells[i]); // desfaz: a peça volta para a bandeja já selecionada
+          }
+          await click(document.querySelector(".mg-tg-rotate"));
+        }
+        return false;
+      };
+      return solve();
+    });
+    assert.ok(solved, "o tangram precisa ter solução pela tela");
+    assert.equal(await p.locator(".mg-win").count(), 1, "tangram");
+    await next(); // silhueta
+    assert.ok(await p.locator(".pl-next").isDisabled());
+    for (let g = 0; g < 40 && !(await p.locator(".mg-win").count()); g++) {
+      const opts = p.locator(".mg-option");
+      for (let i = 0; i < 4; i++) {
+        if ((await p.locator(".mg-shadow.reveal").count()) || (await p.locator(".mg-win").count())) break;
+        await opts.nth(i).click({ timeout: 1500 }).catch(() => {});
+      }
+      await p.waitForTimeout(950);
+    }
+    assert.equal(await p.locator(".mg-win").count(), 1, "silhueta");
+    await next(); // toupeira
+    assert.ok(await p.locator(".pl-next").isDisabled());
+    for (let g = 0; g < 60 && !(await p.locator(".mg-win").count()); g++) {
+      await p.locator(".mg-hole.up").first().click({ timeout: 1500 }).catch(() => {});
+    }
+    assert.equal(await p.locator(".mg-win").count(), 1, "toupeira");
+    await next();
+    assert.equal(await p.locator(".pl-sky").count(), 1, "chegou ao céu final");
+    await p.close();
+  });
+
+  it("o editor mostra o formulário de cada jogo novo", async () => {
+    for (const [game, text] of [["match-pairs", "Pares"], ["spot-differences", "Diferenças"], ["tangram", "Silhueta"], ["silhouette", "Desenhos escondidos"], ["whack-a-mole", "Acertos para vencer"]]) {
+      const p = await open(`?view=editor&tpl=empty&games=${game}`, { width: 1200, height: 800 });
+      await p.waitForSelector(".ed-sheet");
+      await p.getByRole("button", { name: "Página 2" }).click();
+      await p.waitForSelector(".ed-mgform");
+      assert.match(await p.textContent(".ed-mgform"), new RegExp(text), game);
+      assert.ok((await p.locator(".ed-gamepreview .mg").count()) === 1, `${game}: prévia do jogo`);
+      await p.close();
+    }
+  });
+});
+
+describe("conta", () => {
+  it("perfil: edita e salva, e mostra erro de usuário repetido", async () => {
+    const p = await open("?view=profile&auth=1", { width: 900, height: 800 });
+    await p.getByLabel("Nome", { exact: true }).waitFor();
+    await p.getByLabel("Bio").fill("Faço cartinhas");
+    await p.getByLabel(/Foto de perfil/).fill("https://x.com/a.png");
+    await p.getByRole("button", { name: "Salvar perfil" }).click();
+    await p.getByText("Perfil salvo.").waitFor();
+    const sent = await p.evaluate(() => window.__profileSaves.at(-1));
+    assert.equal(sent.bio, "Faço cartinhas");
+    assert.equal(sent.avatarUrl, "https://x.com/a.png");
+    await p.getByLabel("Nome de usuário").fill("ocupado");
+    await p.getByRole("button", { name: "Salvar perfil" }).click();
+    await p.getByText("Este nome de usuário já está em uso.").waitFor();
+    await p.close();
+  });
+  it("configurações: troca de senha valida a confirmação e a senha atual", async () => {
+    const p = await open("?view=settings&auth=1", { width: 900, height: 900 });
+    await p.getByLabel("Senha atual", { exact: true }).waitFor();
+    await p.getByLabel("Senha atual", { exact: true }).fill("certa123");
+    await p.getByLabel(/^Nova senha/).fill("novasenha1");
+    await p.getByLabel("Repita a nova senha").fill("diferente1");
+    await p.getByRole("button", { name: "Alterar senha" }).click();
+    await p.getByText("A confirmação não é igual").waitFor();
+    await p.getByLabel("Repita a nova senha").fill("novasenha1");
+    await p.getByRole("button", { name: "Alterar senha" }).click();
+    await p.getByText(/Senha alterada/).waitFor();
+    assert.equal(await p.evaluate(() => localStorage.getItem("alento.token")), "novo-token");
+    await p.getByLabel("Senha atual", { exact: true }).fill("errada");
+    await p.getByLabel(/^Nova senha/).fill("novasenha2");
+    await p.getByLabel("Repita a nova senha").fill("novasenha2");
+    await p.getByRole("button", { name: "Alterar senha" }).click();
+    await p.getByText("E-mail ou senha incorretos.").waitFor();
+    await p.close();
+  });
+  it("configurações: excluir conta pede a senha e recusa senha errada", async () => {
+    const p = await open("?view=settings&auth=1", { width: 900, height: 900 });
+    await p.getByRole("button", { name: "Excluir minha conta…" }).click();
+    await p.getByLabel("Digite sua senha para confirmar").fill("errada");
+    await p.getByRole("button", { name: "Excluir definitivamente" }).click();
+    await p.getByText("E-mail ou senha incorretos.").waitFor();
+    await p.getByRole("button", { name: "Cancelar" }).click();
+    assert.equal(await p.getByRole("button", { name: "Excluir minha conta…" }).count(), 1);
+    await p.close();
+  });
+});
+
 describe("planos", () => {
   it("mostra a comparação e marca o plano do usuário", async () => {
     const p = await open("?view=plans&auth=1", { width: 1000, height: 800 });

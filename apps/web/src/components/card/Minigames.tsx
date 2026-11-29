@@ -1,8 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  CARD_ICON_LABELS,
   GARDEN_STAGES,
+  WHACK_HOLES,
+  buildMatchBoard,
   buildMemoryDeck,
+  buildSilhouetteRounds,
+  buildSpotScene,
   canMove,
+  canPlace,
+  cellsAt,
   checkLock,
   createRng,
   gardenStage,
@@ -14,16 +21,26 @@ import {
   hangmanWon,
   hashSeed,
   isPuzzleSolved,
+  nextWhackHole,
+  rotateTimes,
   shufflePuzzle,
   spinDigit,
   swapPieces,
+  tangramBoard,
+  tangramStart,
+  type Cell,
   type GardenConfig,
   type HangmanConfig,
   type LockConfig,
+  type MatchPairsConfig,
   type MazeConfig,
   type MemoryConfig,
   type MinigamePage,
   type PuzzleConfig,
+  type SilhouetteConfig,
+  type SpotDifferencesConfig,
+  type TangramConfig,
+  type WhackConfig,
 } from "@hope/shared";
 import { CardIconArt } from "./CardIcon";
 
@@ -352,6 +369,292 @@ function Hangman({ config, onSolved }: GameProps<HangmanConfig>) {
   );
 }
 
+
+/** Chama onSolved uma única vez quando `won` vira verdadeiro. */
+function useSolvedOnce(won: boolean, onSolved: () => void) {
+  const fired = useRef(false);
+  useEffect(() => {
+    if (won && !fired.current) {
+      fired.current = true;
+      onSolved();
+    }
+  }, [won, onSolved]);
+}
+
+/* ---------------- ligue os pares ---------------- */
+function MatchPairs({ config, seed, onSolved }: GameProps<MatchPairsConfig>) {
+  const board = useMemo(() => buildMatchBoard(config, createRng(hashSeed(seed))), [config, seed]);
+  const [sel, setSel] = useState<number | null>(null);
+  const [matched, setMatched] = useState<number[]>([]);
+  const [wrong, setWrong] = useState<number | null>(null);
+  const won = matched.length === config.pairs.length;
+  useSolvedOnce(won, onSolved);
+
+  useEffect(() => {
+    if (wrong === null) return;
+    const t = setTimeout(() => setWrong(null), 500);
+    return () => clearTimeout(t);
+  }, [wrong]);
+
+  const pickRight = (pos: number) => {
+    if (sel === null) return;
+    const pair = board.right[pos];
+    if (board.left[sel] === pair) setMatched((m) => [...m, pair]);
+    else setWrong(pos);
+    setSel(null);
+  };
+  return (
+    <div className="mg">
+      <Head title={config.title} instruction={config.instruction} />
+      <div className="mg-match">
+        <div className="mg-match-col">
+          {board.left.map((pair, pos) => {
+            const done = matched.includes(pair);
+            return (
+              <button key={pair} className={`mg-match-item mg-match-icon${sel === pos ? " sel" : ""}${done ? " done" : ""}`} disabled={done}
+                aria-label={CARD_ICON_LABELS[config.pairs[pair].icon]} onClick={() => setSel(pos)}>
+                <CardIconArt icon={config.pairs[pair].icon} />
+              </button>
+            );
+          })}
+        </div>
+        <div className="mg-match-col">
+          {board.right.map((pair, pos) => {
+            const done = matched.includes(pair);
+            return (
+              <button key={pair} className={`mg-match-item mg-match-text${done ? " done" : ""}${wrong === pos ? " wrong" : ""}`} disabled={done} onClick={() => pickRight(pos)}>
+                {config.pairs[pair].text}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {won ? <p className="mg-win">Todos os pares!</p> : <p className="mg-hint">{matched.length} de {config.pairs.length} pares</p>}
+    </div>
+  );
+}
+
+/* ---------------- ache os erros ---------------- */
+function SpotDifferences({ config, seed, onSolved }: GameProps<SpotDifferencesConfig>) {
+  const scene = useMemo(() => buildSpotScene(config, seed), [config, seed]);
+  const [found, setFound] = useState<number[]>([]);
+  const [miss, setMiss] = useState<number | null>(null);
+  const won = found.length === scene.diffs.length;
+  useSolvedOnce(won, onSolved);
+
+  useEffect(() => {
+    if (miss === null) return;
+    const t = setTimeout(() => setMiss(null), 400);
+    return () => clearTimeout(t);
+  }, [miss]);
+
+  const tap = (i: number) => {
+    if (won || found.includes(i)) return;
+    if (scene.diffs.includes(i)) setFound((f) => [...f, i]);
+    else setMiss(i);
+  };
+  const grid = (icons: typeof scene.top, interactive: boolean, label: string) => (
+    <div className="mg-spot" style={{ gridTemplateColumns: `repeat(${config.cols}, minmax(0, 1fr))` }} role="group" aria-label={label}>
+      {icons.map((icon, i) => (
+        <button key={i} data-icon={icon} className={`mg-spot-cell${found.includes(i) ? " found" : ""}${interactive && miss === i ? " miss" : ""}`}
+          aria-label={`${CARD_ICON_LABELS[icon]}`} onClick={() => tap(i)}>
+          <CardIconArt icon={icon} />
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <div className="mg">
+      <Head title={config.title} instruction={config.instruction} />
+      <div className="mg-spot-pair">
+        {grid(scene.top, true, "Imagem da esquerda")}
+        {grid(scene.bottom, true, "Imagem da direita")}
+      </div>
+      {won ? <p className="mg-win">Você achou todos!</p> : <p className="mg-hint">Achados: {found.length} de {scene.diffs.length}</p>}
+    </div>
+  );
+}
+
+/* ---------------- tangram ---------------- */
+function PieceShape({ cells, className }: { cells: readonly Cell[]; className: string }) {
+  const rows = Math.max(...cells.map((c) => c[0])) + 1;
+  const cols = Math.max(...cells.map((c) => c[1])) + 1;
+  const has = new Set(cells.map(([r, c]) => `${r},${c}`));
+  return (
+    <span className="mg-tg-mini" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, aspectRatio: `${cols} / ${rows}`, width: `${cols * 5.5}cqw` }}>
+      {Array.from({ length: rows * cols }, (_, i) => (
+        <i key={i} className={has.has(`${Math.floor(i / cols)},${i % cols}`) ? className : ""} />
+      ))}
+    </span>
+  );
+}
+
+function Tangram({ config, seed, onSolved }: GameProps<TangramConfig>) {
+  const board = useMemo(() => tangramBoard(config.shape), [config.shape]);
+  const start = useMemo(() => tangramStart(board, createRng(hashSeed(seed))), [board, seed]);
+  const [rot, setRot] = useState<number[]>(start.rotations);
+  const [placed, setPlaced] = useState<Record<number, Cell[]>>({});
+  const [sel, setSel] = useState<number | null>(null);
+  const [bad, setBad] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (bad === null) return;
+    const t = setTimeout(() => setBad(null), 400);
+    return () => clearTimeout(t);
+  }, [bad]);
+
+  const owner = new Map<string, number>();
+  for (const [p, cells] of Object.entries(placed)) for (const [r, c] of cells) owner.set(`${r},${c}`, Number(p));
+  const won = owner.size === board.filled.size;
+  useSolvedOnce(won, onSolved);
+
+  const tapBoard = (r: number, c: number) => {
+    const key = `${r},${c}`;
+    const taken = owner.get(key);
+    if (taken !== undefined) {
+      // tocar numa peça já encaixada a devolve para a bandeja
+      setPlaced((p) => {
+        const { [taken]: _gone, ...rest } = p;
+        return rest;
+      });
+      setSel(taken);
+      return;
+    }
+    if (sel === null || !board.filled.has(key)) return;
+    const shape = rotateTimes(board.pieces[sel].cells, rot[sel]);
+    if (!canPlace(board, new Set(owner.keys()), shape, [r, c])) return setBad(key);
+    setPlaced((p) => ({ ...p, [sel]: cellsAt(shape, [r, c]) }));
+    setSel(null);
+  };
+
+  const tray = start.order.filter((i) => placed[i] === undefined);
+  return (
+    <div className="mg">
+      <Head title={config.title} instruction={config.instruction} />
+      <div className="mg-tg-board" style={{ gridTemplateColumns: `repeat(${board.cols}, 1fr)` }} role="group" aria-label="Silhueta">
+        {Array.from({ length: board.rows * board.cols }, (_, i) => {
+          const r = Math.floor(i / board.cols), c = i % board.cols, key = `${r},${c}`;
+          if (!board.filled.has(key)) return <i key={i} />;
+          const o = owner.get(key);
+          return <button key={i} className={`mg-tg-cell${o !== undefined ? ` on tc${o % 6}` : ""}${bad === key ? " bad" : ""}`} aria-label={o !== undefined ? "Peça encaixada" : "Espaço livre"} onClick={() => tapBoard(r, c)} />;
+        })}
+      </div>
+      {!won && (
+        <>
+          <div className="mg-tg-tray" aria-label="Peças">
+            {tray.map((i) => (
+              <button key={i} className={`mg-tg-piece${sel === i ? " sel" : ""}`} aria-label={`Peça ${board.pieces[i].id}`} onClick={() => setSel(i)}>
+                <PieceShape cells={rotateTimes(board.pieces[i].cells, rot[i])} className={`tc${i % 6}`} />
+              </button>
+            ))}
+          </div>
+          <button className="mg-tg-rotate" disabled={sel === null} onClick={() => sel !== null && setRot((r) => r.map((v, i) => (i === sel ? (v + 1) % 4 : v)))}>↻ Girar peça</button>
+        </>
+      )}
+      {won && <p className="mg-win">Encaixou tudo!</p>}
+    </div>
+  );
+}
+
+/* ---------------- acerte a silhueta ---------------- */
+function Silhouette({ config, seed, onSolved }: GameProps<SilhouetteConfig>) {
+  const rounds = useMemo(() => buildSilhouetteRounds(config, createRng(hashSeed(seed))), [config, seed]);
+  const [round, setRound] = useState(0);
+  const [reveal, setReveal] = useState(false);
+  const [wrong, setWrong] = useState<string | null>(null);
+  const won = round >= rounds.length;
+  useSolvedOnce(won, onSolved);
+
+  useEffect(() => {
+    if (!reveal) return;
+    const t = setTimeout(() => {
+      setReveal(false);
+      setRound((r) => r + 1);
+    }, 800);
+    return () => clearTimeout(t);
+  }, [reveal]);
+  useEffect(() => {
+    if (wrong === null) return;
+    const t = setTimeout(() => setWrong(null), 500);
+    return () => clearTimeout(t);
+  }, [wrong]);
+
+  if (won) {
+    return (
+      <div className="mg">
+        <Head title={config.title} instruction="" />
+        <p className="mg-win">Você acertou todas!</p>
+      </div>
+    );
+  }
+  const current = rounds[round];
+  return (
+    <div className="mg">
+      <Head title={config.title} instruction={config.instruction} />
+      <div className={`mg-shadow${reveal ? " reveal" : ""}`} role="img" aria-label={reveal ? CARD_ICON_LABELS[current.answer] : "Silhueta escondida"}>
+        <CardIconArt icon={current.answer} />
+      </div>
+      <p className="mg-hint">Rodada {round + 1} de {rounds.length}</p>
+      <div className="mg-options">
+        {current.options.map((icon) => (
+          <button key={icon} className={`mg-option${wrong === icon ? " wrong" : ""}${reveal && icon === current.answer ? " right" : ""}`} disabled={reveal}
+            aria-label={CARD_ICON_LABELS[icon]} onClick={() => (icon === current.answer ? setReveal(true) : setWrong(icon))}>
+            <CardIconArt icon={icon} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- acerte a toupeira ---------------- */
+function Whack({ config, seed, onSolved }: GameProps<WhackConfig>) {
+  const rng = useRef(createRng(hashSeed(seed)));
+  const last = useRef<number | null>(null);
+  const [active, setActive] = useState<number | null>(null);
+  const [hits, setHits] = useState(0);
+  const [tick, setTick] = useState(0);
+  const won = hits >= config.hits;
+  useSolvedOnce(won, onSolved);
+
+  // Cada "rodada" espera um instante, mostra alguém num buraco e, se ninguém tocar, esconde e passa para a próxima.
+  useEffect(() => {
+    if (won) return setActive(null);
+    setActive(null);
+    let hide: ReturnType<typeof setTimeout>;
+    const show = setTimeout(() => {
+      const hole = nextWhackHole(rng.current, last.current);
+      last.current = hole;
+      setActive(hole);
+      hide = setTimeout(() => setTick((t) => t + 1), config.speedMs);
+    }, 250);
+    return () => {
+      clearTimeout(show);
+      clearTimeout(hide);
+    };
+  }, [tick, won, config.speedMs]);
+
+  const hit = (i: number) => {
+    if (i !== active || won) return;
+    setHits((h) => h + 1);
+    setTick((t) => t + 1);
+  };
+  return (
+    <div className="mg">
+      <Head title={config.title} instruction={config.instruction} />
+      <div className="mg-holes">
+        {Array.from({ length: WHACK_HOLES }, (_, i) => (
+          <button key={i} className={`mg-hole${active === i ? " up" : ""}`} aria-label={active === i ? "Acertar" : "Buraco vazio"} onPointerDown={() => hit(i)}>
+            <span className="mg-mole"><CardIconArt icon={config.icon} /></span>
+            <span className="mg-dirt" />
+          </button>
+        ))}
+      </div>
+      {won ? <p className="mg-win">Você acertou todas!</p> : <p className="mg-hint">Acertos: {hits} de {config.hits}</p>}
+    </div>
+  );
+}
+
 /* ---------------- despachante ---------------- */
 export function MinigameView({ page, onSolved }: { page: MinigamePage; onSolved: () => void }) {
   const common = { seed: page.id, onSolved };
@@ -362,5 +665,10 @@ export function MinigameView({ page, onSolved }: { page: MinigamePage; onSolved:
     case "lock": return <Lock config={page.config} {...common} />;
     case "memory": return <Memory config={page.config} {...common} />;
     case "hangman": return <Hangman config={page.config} {...common} />;
+    case "match-pairs": return <MatchPairs config={page.config} {...common} />;
+    case "spot-differences": return <SpotDifferences config={page.config} {...common} />;
+    case "tangram": return <Tangram config={page.config} {...common} />;
+    case "silhouette": return <Silhouette config={page.config} {...common} />;
+    case "whack-a-mole": return <Whack config={page.config} {...common} />;
   }
 }

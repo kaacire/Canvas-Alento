@@ -1,4 +1,15 @@
-import type { GardenConfig, HangmanConfig, LockConfig, MemoryConfig, PuzzleConfig, CardIcon } from "./card";
+import {
+  CARD_ICONS,
+  type CardIcon,
+  type GardenConfig,
+  type HangmanConfig,
+  type LockConfig,
+  type MatchPairsConfig,
+  type MemoryConfig,
+  type PuzzleConfig,
+  type SilhouetteConfig,
+  type SpotDifferencesConfig,
+} from "./card";
 
 /**
  * Lógica pura dos mini-games. Tudo que é "sorteado" usa um gerador com semente
@@ -178,4 +189,74 @@ export const GARDEN_STAGES = 4; // semente, broto, botão, flor
 /** Estágio (0 a 3) depois de `heldSeconds` regando. */
 export function gardenStage(config: Pick<GardenConfig, "secondsPerStage">, heldSeconds: number): number {
   return Math.min(GARDEN_STAGES - 1, Math.floor(heldSeconds / config.secondsPerStage));
+}
+
+/* ---------------- ligue os pares ---------------- */
+
+export interface MatchBoard {
+  /** índice do par em cada posição da coluna da esquerda (desenhos) */
+  left: number[];
+  /** índice do par em cada posição da coluna da direita (textos) */
+  right: number[];
+}
+
+export function buildMatchBoard(config: Pick<MatchPairsConfig, "pairs">, rng: () => number): MatchBoard {
+  const n = config.pairs.length;
+  const base = Array.from({ length: n }, (_, i) => i);
+  const left = shuffle(base, rng);
+  let right = shuffle(base, rng);
+  // evita as duas colunas na mesma ordem (ficaria fácil demais)
+  for (let tries = 0; tries < 10 && right.every((v, i) => v === left[i]); tries++) right = shuffle(base, rng);
+  return { left, right };
+}
+
+/* ---------------- ache os erros ---------------- */
+
+export interface SpotScene {
+  top: CardIcon[];
+  bottom: CardIcon[];
+  /** posições (linha * colunas + coluna) que mudam na cena de baixo */
+  diffs: number[];
+}
+
+/** Desenhos que cabem bem numa grade pequena (os sem fundo e fáceis de distinguir). */
+const SPOT_ICONS: readonly CardIcon[] = ["flower", "heart", "star", "tree", "key", "sun", "moon", "house", "butterfly", "leaf"];
+
+export function buildSpotScene(config: Pick<SpotDifferencesConfig, "cols" | "rows" | "differences" | "variant">, seed: string): SpotScene {
+  const rng = createRng(hashSeed(`${seed}:${config.variant}`));
+  const cells = config.cols * config.rows;
+  const top = Array.from({ length: cells }, () => SPOT_ICONS[Math.floor(rng() * SPOT_ICONS.length)]);
+  const diffs = shuffle(Array.from({ length: cells }, (_, i) => i), rng).slice(0, Math.min(config.differences, cells - 1)).sort((a, b) => a - b);
+  const bottom = [...top];
+  for (const i of diffs) {
+    const others = SPOT_ICONS.filter((ic) => ic !== top[i]);
+    bottom[i] = others[Math.floor(rng() * others.length)];
+  }
+  return { top, bottom, diffs };
+}
+
+/* ---------------- acerte a silhueta ---------------- */
+
+export interface SilhouetteRound {
+  answer: CardIcon;
+  /** 4 opções (a certa e 3 sorteadas), já embaralhadas */
+  options: CardIcon[];
+}
+
+export function buildSilhouetteRounds(config: Pick<SilhouetteConfig, "icons">, rng: () => number): SilhouetteRound[] {
+  return config.icons.map((answer) => {
+    const others = shuffle(CARD_ICONS.filter((i) => i !== answer), rng).slice(0, 3);
+    return { answer, options: shuffle([answer, ...others], rng) };
+  });
+}
+
+/* ---------------- acerte a toupeira ---------------- */
+
+export const WHACK_HOLES = 9;
+
+/** Próximo buraco onde alguém aparece; nunca repete o anterior. */
+export function nextWhackHole(rng: () => number, previous: number | null): number {
+  let hole = Math.floor(rng() * WHACK_HOLES);
+  if (hole === previous) hole = (hole + 1 + Math.floor(rng() * (WHACK_HOLES - 1))) % WHACK_HOLES;
+  return hole;
 }

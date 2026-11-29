@@ -61,3 +61,66 @@
 .mg-keys button:disabled { opacity: 0.35; cursor: default; }
 .mg-pad button, .mg-disc button { display: grid; place-items: center; padding: 0; font-size: 4cqw; line-height: 1; }
 .mg-pad button { width: 12cqw; height: 12cqw; }
+
+/* Ligue os pares */
+.mg-match { display: grid; grid-template-columns: 1fr 1.4fr; gap: 3cqw; align-items: start; }
+.mg-match-col { display: flex; flex-direction: column; gap: 2.4cqw; }
+.mg-match-item { border: 1.5px solid var(--art-line); background: var(--art-paper); border-radius: 8px; min-height: 13cqw; display: flex; align-items: center; justify-content: center; padding: 1.5cqw; transition: transform .15s, background .15s; }
+.mg-match-icon { padding: 1cqw; }
+.mg-match-icon svg { height: 10cqw; width: 10cqw; }
+.mg-match-text { font-size: 3.6cqw; line-height: 1.15; }
+.mg-match-item.sel { outline: 3px solid var(--art-accent); outline-offset: -3px; }
+.mg-match-item.done { background: var(--art-leaf); color: var(--art-sheet); opacity: .55; cursor: default; }
+.mg-match-item.wrong { animation: mg-shake .4s; border-color: var(--art-accent); }
+@keyframes mg-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* Ache os erros */
+.mg-spot-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.5cqw; align-items: start; margin: 2cqw 0; }
+.mg-spot { display: grid; gap: .8cqw; margin: 0; background: var(--art-sheet); border: 1.5px solid var(--art-line); border-radius: 8px; padding: 1.5cqw; }
+.mg-spot-cell { aspect-ratio: 1; border: 0; background: none; padding: 4%; border-radius: 6px; }
+.mg-spot-cell { position: relative; padding: 0; }
+.mg-spot-cell svg { position: absolute; inset: 6%; width: 88%; height: 88%; }
+.mg-spot-cell.found { outline: 3px solid var(--art-leaf); outline-offset: -3px; background: color-mix(in srgb, var(--art-leaf) 22%, transparent); }
+.mg-spot-cell.miss { animation: mg-shake .4s; background: color-mix(in srgb, var(--art-accent) 25%, transparent); }
+
+/* Tangram */
+.mg-tg-board { display: grid; gap: 1px; width: 76%; margin: 1cqw auto 2.5cqw; }
+.mg-tg-board > i { aspect-ratio: 1; }
+.mg-tg-cell { aspect-ratio: 1; border: 1px dashed var(--art-line); background: color-mix(in srgb, var(--art-paper) 70%, transparent); padding: 0; }
+.mg-tg-cell.on { border: 1px solid var(--art-line); }
+.mg-tg-cell.bad { animation: mg-shake .4s; background: color-mix(in srgb, var(--art-accent) 30%, transparent); }
+.tc0 { background: color-mix(in srgb, var(--art-accent) 70%, var(--art-sheet)); }
+.tc1 { background: color-mix(in srgb, var(--art-leaf) 70%, var(--art-sheet)); }
+.tc2 { background: color-mix(in srgb, var(--art-accent) 40%, var(--art-sheet)); }
+.tc3 { background: color-mix(in srgb, var(--art-leaf) 40%, var(--art-sheet)); }
+.tc4 { background: color-mix(in srgb, var(--art-ink) 35%, var(--art-sheet)); }
+.tc5 { background: color-mix(in srgb, var(--art-line) 55%, var(--art-sheet)); }
+.mg-tg-tray { display: flex; flex-wrap: wrap; gap: 2.5cqw; justify-content: center; align-items: center; min-height: 14cqw; }
+.mg-tg-piece { background: none; border: 1.5px solid transparent; border-radius: 8px; padding: 1.5cqw; }
+.mg-tg-piece.sel { border-color: var(--art-accent); background: color-mix(in srgb, var(--art-accent) 12%, transparent); }
+.mg-tg-mini { display: grid; gap: 1px; }
+.mg-tg-mini i { aspect-ratio: 1; display: block; border-radius: 1px; }
+.mg-tg-mini i.tc0, .mg-tg-mini i.tc1, .mg-tg-mini i.tc2, .mg-tg-mini i.tc3, .mg-tg-mini i.tc4, .mg-tg-mini i.tc5 { border: 1px solid var(--art-line); }
+.mg-tg-rotate { margin-top: 2.5cqw; padding: 1.8cqw 4cqw; border: 1.5px solid var(--art-line); background: var(--art-paper); border-radius: 8px; font-size: 3.8cqw; }
+.mg-tg-rotate:disabled { opacity: .4; cursor: default; }
+
+/* Acerte a silhueta */
+.mg-shadow { width: 34cqw; height: 34cqw; margin: 1cqw auto; }
+.mg-shadow svg { width: 100%; height: 100%; filter: brightness(0) opacity(.85); transition: filter .4s; }
+.mg-shadow.reveal svg { filter: none; }
+.mg-options { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5cqw; margin-top: 2cqw; }
+.mg-option { border: 1.5px solid var(--art-line); background: var(--art-paper); border-radius: 10px; padding: 2cqw; aspect-ratio: 1.5; }
+.mg-option svg { height: 100%; width: 100%; }
+.mg-option.wrong { animation: mg-shake .4s; border-color: var(--art-accent); }
+.mg-option.right { outline: 3px solid var(--art-leaf); outline-offset: -3px; }
+
+/* Acerte a toupeira */
+.mg-holes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3cqw; width: 88%; margin: 3cqw auto 0; }
+.mg-hole { position: relative; aspect-ratio: 1; border: 0; background: none; padding: 0; overflow: hidden; touch-action: manipulation; }
+.mg-dirt { position: absolute; left: 4%; right: 4%; bottom: 4%; height: 34%; border-radius: 50%; background: color-mix(in srgb, var(--art-line) 75%, var(--art-sheet)); z-index: 2; }
+.mg-mole { position: absolute; left: 14%; right: 14%; bottom: 20%; height: 64%; transform: translateY(200%); transition: transform .14s ease-out; z-index: 1; }
+.mg-mole svg { width: 100%; height: 100%; }
+.mg-hole.up .mg-mole { transform: translateY(0); }
+.mg-spot-cell { min-width: 0; overflow: hidden; }
+.mg-spot, .mg-spot-cell { box-sizing: border-box; }
+.mg-spot-cell { width: 100%; height: auto; }

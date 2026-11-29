@@ -1,6 +1,6 @@
 // Monta uma tela isolada do app com uma API falsa (fetch simulado), para testar no navegador sem backend.
 import ReactDOM from "react-dom/client";
-import { CARD_TEMPLATES, addPage, createMinigamePage } from "@hope/shared";
+import { CARD_TEMPLATES, addPage, createEmptyCard, createMinigamePage } from "@hope/shared";
 import { AuthProvider } from "../src/lib/auth";
 import { EditorPage } from "../src/pages/EditorPage";
 import { PlayPage } from "../src/pages/PlayPage";
@@ -10,6 +10,8 @@ import { LibraryPage } from "../src/pages/LibraryPage";
 import { FeedPage } from "../src/pages/FeedPage";
 import { CreatorPage } from "../src/pages/CreatorPage";
 import { PlansPage } from "../src/pages/PlansPage";
+import { ProfilePage } from "../src/pages/ProfilePage";
+import { SettingsPage } from "../src/pages/SettingsPage";
 import "../src/styles/base.css";
 import "../src/styles/themes/romantic-diary.css";
 import "../src/styles/themes/monochrome.css";
@@ -26,7 +28,7 @@ const cacheKey = `harness.card.${location.search}`;
 let card = (() => {
   const cached = sessionStorage.getItem(cacheKey);
   if (cached) return JSON.parse(cached);
-  let c = CARD_TEMPLATES.find((t) => t.id === (q.get("tpl") ?? "carta-diario"))!.build();
+  let c = q.get("tpl") === "empty" ? createEmptyCard() : CARD_TEMPLATES.find((t) => t.id === (q.get("tpl") ?? "carta-diario"))!.build();
   for (const g of (q.get("games") ?? "").split(",").filter(Boolean)) c = addPage(c, createMinigamePage(g as never));
   sessionStorage.setItem(cacheKey, JSON.stringify(c));
   return c;
@@ -45,13 +47,28 @@ const feedItem = (n: number) => ({
 });
 const creator = { id: "u1", username: "ana", name: "Ana", bio: "Faço cartinhas", followers: 4, following: 1, publishedExperiences: 3, viewerFollows: false };
 w.__saves = [];
+w.__profileSaves = [];
+const me: Record<string, unknown> = { id: "me", name: "Davi Teste", email: "d@x.com", username: "davi", bio: null, avatarUrl: null, plan: "FREE" };
 w.__media = [{ id: "7a1b2c3d-0000-4000-8000-000000000009", name: "antiga.jpg", mimeType: "image/jpeg", sizeBytes: 900, createdAt: new Date().toISOString(), usedIn: 1 }];
 const realFetch = window.fetch;
 window.fetch = (async (url: string, init?: RequestInit) => {
   const u = String(url);
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
   w.__api.push(`${init?.method ?? "GET"} ${u.replace(/^.*\/api/, "")}`);
-  if (u.endsWith("/auth/me")) return json({ user: { id: "me", name: "Davi Teste", email: "d@x.com", username: "davi" } });
+  if (u.endsWith("/auth/me")) return json({ user: me });
+  if (u.endsWith("/users/me") && init?.method === "PATCH") {
+    const b = JSON.parse(String(init.body));
+    if (b.username === "ocupado") return json({ error: "USERNAME_TAKEN" }, 409);
+    Object.assign(me, b);
+    w.__profileSaves.push(b);
+    return json({ user: me });
+  }
+  if (u.endsWith("/users/me") && init?.method === "DELETE") {
+    return JSON.parse(String(init.body)).password === "certa123" ? new Response(null, { status: 204 }) : json({ error: "INVALID_CREDENTIALS" }, 401);
+  }
+  if (u.endsWith("/auth/password")) {
+    return JSON.parse(String(init?.body)).currentPassword === "certa123" ? json({ token: "novo-token" }) : json({ error: "INVALID_CREDENTIALS" }, 401);
+  }
   if (u.includes("/community/feed")) {
     const second = u.includes("cursor=");
     return json(second ? { items: [feedItem(3)], nextCursor: null } : { items: [feedItem(1), feedItem(2)], nextCursor: "abc" });
@@ -90,7 +107,7 @@ window.fetch = (async (url: string, init?: RequestInit) => {
   return realFetch(url as never, init);
 }) as typeof fetch;
 
-const View = { editor: EditorPage, player: PlayPage, minigames: MinigamesPage, gallery: GalleryPage, library: LibraryPage, feed: FeedPage, creator: CreatorPage, plans: PlansPage }[view as "editor"];
+const View = { editor: EditorPage, player: PlayPage, minigames: MinigamesPage, gallery: GalleryPage, library: LibraryPage, feed: FeedPage, creator: CreatorPage, plans: PlansPage, profile: ProfilePage, settings: SettingsPage }[view as "editor"];
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <AuthProvider>
     <View />

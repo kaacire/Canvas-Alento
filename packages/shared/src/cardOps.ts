@@ -43,6 +43,19 @@ export const MINIGAME_DEFAULTS: { [G in CardMinigame]: MinigameConfigMap[G] } = 
   garden: { title: "O jardim", instruction: "Segure em cada vasinho para regar até florir.", cols: 2, rows: 2, secondsPerStage: 1.2 },
   lock: { title: "A fechadura", instruction: "Gire os discos até achar o código.", clues: ["Uma data que nunca esqueço"], code: [1, 4, 0, 2] },
   memory: { title: "Pares de memória", instruction: "Vire as cartas e ache os pares.", icons: ["heart", "star", "flower", "moon", "key", "sun"] },
+  "match-pairs": {
+    title: "Ligue os pares",
+    instruction: "Toque num desenho e depois no texto que combina com ele.",
+    pairs: [
+      { icon: "heart", text: "Amor" },
+      { icon: "sun", text: "Manhãs com você" },
+      { icon: "moon", text: "Noites de conversa" },
+    ],
+  },
+  "spot-differences": { title: "Ache os erros", instruction: "Toque na imagem da direita onde algo mudou.", cols: 3, rows: 4, differences: 3, variant: 0 },
+  tangram: { title: "Encaixe as peças", instruction: "Toque numa peça, gire se precisar e toque no quadro para encaixar.", shape: "house" },
+  silhouette: { title: "Quem é a sombra?", instruction: "Descubra qual desenho está escondido.", icons: ["heart", "flower", "star"] },
+  "whack-a-mole": { title: "Acerte a toupeira", instruction: "Toque nelas antes que sumam!", icon: "heart", hits: 5, speedMs: 1000 },
   hangman: { title: "A palavra secreta", instruction: "Adivinhe a palavra, letra por letra.", word: "AMOR", hint: "O que sinto por você", maxErrors: 6 },
 };
 

@@ -133,7 +133,10 @@ export type CardElement = TextElement | IconElement | ImageElement;
  * ---------------------------------------------------------------- */
 
 /** Jogos que o player já sabe rodar. */
-export const CARD_MINIGAMES = ["maze", "puzzle", "garden", "lock", "memory", "hangman"] as const;
+export const CARD_MINIGAMES = [
+  "maze", "puzzle", "garden", "lock", "memory", "hangman",
+  "match-pairs", "spot-differences", "tangram", "silhouette", "whack-a-mole",
+] as const;
 export type CardMinigame = (typeof CARD_MINIGAMES)[number];
 
 export interface MinigameCatalogEntry {
@@ -153,11 +156,11 @@ export const MINIGAME_CATALOG: readonly MinigameCatalogEntry[] = [
   { id: "puzzle", label: "Monte a lembrança", description: "Trocar as peças até formar o desenho.", icon: "flower", available: true },
   { id: "garden", label: "Jardim", description: "Regar os vasinhos até florirem.", icon: "leaf", available: true },
   { id: "lock", label: "Fechadura", description: "Girar os discos e abrir o cadeado.", icon: "key", available: true },
-  { id: "match-pairs", label: "Ligue os pares", description: "Ligar cada item ao seu par.", icon: "envelope", available: false },
-  { id: "spot-differences", label: "Ache os erros", description: "Encontrar o que mudou entre duas imagens.", icon: "sun", available: false },
-  { id: "tangram", label: "Tangram", description: "Encaixar as peças na silhueta.", icon: "house", available: false },
-  { id: "silhouette", label: "Acerte a silhueta", description: "Descobrir quem é a sombra.", icon: "moon", available: false },
-  { id: "whack-a-mole", label: "Acerte a toupeira", description: "Tocar nas toupeiras antes que sumam.", icon: "grass", available: false },
+  { id: "match-pairs", label: "Ligue os pares", description: "Ligar cada item ao seu par.", icon: "envelope", available: true },
+  { id: "spot-differences", label: "Ache os erros", description: "Encontrar o que mudou entre duas imagens.", icon: "sun", available: true },
+  { id: "tangram", label: "Tangram", description: "Encaixar as peças na silhueta.", icon: "house", available: true },
+  { id: "silhouette", label: "Acerte a silhueta", description: "Descobrir quem é a sombra.", icon: "moon", available: true },
+  { id: "whack-a-mole", label: "Acerte a toupeira", description: "Tocar nas toupeiras antes que sumam.", icon: "grass", available: true },
 ];
 
 export function isPlayableMinigame(id: string): id is CardMinigame {
@@ -213,6 +216,58 @@ export interface HangmanConfig {
   maxErrors: number;
 }
 
+export interface MatchPair {
+  icon: CardIcon;
+  /** Texto que combina com o desenho (ex.: "Nosso primeiro encontro"). */
+  text: string;
+}
+
+export interface MatchPairsConfig {
+  title: string;
+  instruction: string;
+  pairs: MatchPair[];
+}
+
+export interface SpotDifferencesConfig {
+  title: string;
+  instruction: string;
+  cols: number;
+  rows: number;
+  /** Quantos desenhos mudam de uma cena para a outra. */
+  differences: number;
+  /** Muda o sorteio da cena (botão "Novo sorteio" no editor). */
+  variant: number;
+}
+
+/** Silhuetas do tangram (o desenho de cada uma fica em tangram.ts). */
+export const TANGRAM_SHAPES = ["house", "heart", "tree", "boat"] as const;
+export type TangramShape = (typeof TANGRAM_SHAPES)[number];
+export const TANGRAM_SHAPE_LABELS: Record<TangramShape, string> = { house: "Casa", heart: "Coração", tree: "Árvore", boat: "Barco" };
+
+export interface TangramConfig {
+  title: string;
+  instruction: string;
+  shape: TangramShape;
+}
+
+export interface SilhouetteConfig {
+  title: string;
+  instruction: string;
+  /** Uma rodada por desenho: a sombra aparece e a pessoa escolhe quem é. */
+  icons: CardIcon[];
+}
+
+export interface WhackConfig {
+  title: string;
+  instruction: string;
+  /** Quem aparece nos buraquinhos. */
+  icon: CardIcon;
+  /** Acertos necessários para vencer. */
+  hits: number;
+  /** Quanto tempo cada um fica visível, em milissegundos. */
+  speedMs: number;
+}
+
 export interface MinigameConfigMap {
   maze: MazeConfig;
   puzzle: PuzzleConfig;
@@ -220,6 +275,11 @@ export interface MinigameConfigMap {
   lock: LockConfig;
   memory: MemoryConfig;
   hangman: HangmanConfig;
+  "match-pairs": MatchPairsConfig;
+  "spot-differences": SpotDifferencesConfig;
+  tangram: TangramConfig;
+  silhouette: SilhouetteConfig;
+  "whack-a-mole": WhackConfig;
 }
 
 export const MINIGAME_LIMITS = {
@@ -229,7 +289,11 @@ export const MINIGAME_LIMITS = {
   lock: { digits: [2, 5], clues: 5 },
   memory: { pairs: [2, 8] },
   hangman: { letters: [3, 16], maxErrors: [3, 10] },
-  text: { title: 60, instruction: 160, clue: 120, hint: 80 },
+  matchPairs: { pairs: [2, 5] },
+  spot: { cols: [3, 4], rows: [3, 5], differences: [2, 5], variant: [0, 999] },
+  silhouette: { rounds: [2, 6] },
+  whack: { hits: [3, 15], speedMs: [500, 1500] },
+  text: { title: 60, instruction: 160, clue: 120, hint: 80, pairLabel: 24 },
 } as const;
 
 /* ---------------------------------------------------------------- *

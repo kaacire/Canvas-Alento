@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { FeedList } from "../components/FeedList";
 import { api, ApiError, friendlyError } from "../lib/api";
+import { Avatar } from "../components/Avatar";
 import { useAuth } from "../lib/auth";
 
 interface Creator {
@@ -9,6 +10,7 @@ interface Creator {
   username: string;
   name: string;
   bio: string | null;
+  avatarUrl?: string | null;
   followers: number;
   following: number;
   publishedExperiences: number;
@@ -52,10 +54,13 @@ export function CreatorPage() {
   return (
     <section>
       <header className="creator">
-        <div>
-          <h1>{creator.name}</h1>
-          <p className="fc-meta">@{creator.username} · {creator.followers} seguidores · {creator.following} seguindo · {creator.publishedExperiences} publicações</p>
-          {creator.bio && <p>{creator.bio}</p>}
+        <div className="creator-id">
+          <Avatar name={creator.name} url={creator.avatarUrl} size={72} />
+          <div>
+            <h1>{creator.name}</h1>
+            <p className="fc-meta">@{creator.username} · {creator.followers} seguidores · {creator.following} seguindo · {creator.publishedExperiences} publicações</p>
+            {creator.bio && <p>{creator.bio}</p>}
+          </div>
         </div>
         {!isMe && <button className="btn" disabled={busy} onClick={toggleFollow}>{creator.viewerFollows ? "Seguindo" : "Seguir"}</button>}
       </header>
