@@ -1,5 +1,6 @@
 import { Outlet, Route, Routes } from "react-router-dom";
 import { MainNavigation } from "./components/navigation/MainNavigation";
+import { HeaderGarden } from "./components/navigation/HeaderGarden";
 import { DashboardLayout } from "./layouts/DashboardLayout";
 import { CreateExperiencePage } from "./pages/CreateExperiencePage";
 import { CreatorPage } from "./pages/CreatorPage";
@@ -31,12 +32,11 @@ function RabiscoFilter() {
 
 function PublicLayout() {
   return (
-    <>
+    <div className="public-shell">
+      <HeaderGarden />
       <MainNavigation />
-      <main className="page">
-        <Outlet />
-      </main>
-    </>
+      <main className="page"><Outlet /></main>
+    </div>
   );
 }
 
@@ -45,7 +45,6 @@ export function App() {
     <>
       <RabiscoFilter />
       <Routes>
-        {/* Páginas públicas */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/templates" element={<GalleryPage />} />
@@ -55,8 +54,6 @@ export function App() {
           <Route path="/planos" element={<PlansPage />} />
           <Route path="/criadores/:username" element={<CreatorPage />} />
         </Route>
-
-        {/* Área logada */}
         <Route path="/app" element={<DashboardLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="modelos" element={<GalleryPage />} />
@@ -66,8 +63,6 @@ export function App() {
           <Route path="perfil" element={<ProfilePage />} />
           <Route path="configuracoes" element={<SettingsPage />} />
         </Route>
-
-        {/* Telas cheias (sem menu): editor e card do participante */}
         <Route path="/editar/:experienceId" element={<EditorPage />} />
         <Route path="/e/:slug" element={<PlayPage />} />
       </Routes>
