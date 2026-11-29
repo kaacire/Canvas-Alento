@@ -4,7 +4,7 @@ import { useAuth } from "../../lib/auth";
 export function MainNavigation() {
   const { user, logout } = useAuth();
   return (
-    <nav className="nav">
+    <nav className="nav" aria-label="Navegação pública">
       <NavLink to="/" end>Início</NavLink>
       <NavLink to="/templates">Modelos</NavLink>
       <NavLink to="/comunidade">Comunidade</NavLink>
@@ -18,7 +18,7 @@ export function MainNavigation() {
       ) : (
         <>
           <NavLink to="/entrar">Entrar</NavLink>
-          <NavLink to="/cadastro">Criar conta</NavLink>
+          <NavLink to="/cadastro" className="nav-cta">Criar conta</NavLink>
         </>
       )}
     </nav>
