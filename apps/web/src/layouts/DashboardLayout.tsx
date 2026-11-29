@@ -1,8 +1,9 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "../components/navigation/Sidebar";
+import { HeaderGarden } from "../components/navigation/HeaderGarden";
 import { useAuth } from "../lib/auth";
 
-/** Área logada: exige conta e mostra o trilho lateral. */
+/** Área logada: exige conta e mantém a navegação lateral. */
 export function DashboardLayout() {
   const { user, loading } = useAuth();
   const location = useLocation();
@@ -12,6 +13,7 @@ export function DashboardLayout() {
     <div className="shell">
       <Sidebar />
       <main className="shell-main">
+        <HeaderGarden />
         <Outlet />
       </main>
     </div>
