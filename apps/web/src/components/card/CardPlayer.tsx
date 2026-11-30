@@ -60,7 +60,7 @@ function PathBackground({ doc, step, total }: { doc: CardDocument; step: number;
   );
 }
 
-export function CardPlayer({ doc, storageKey, onExit }: { doc: CardDocument; storageKey?: string; onExit?: () => void }) {
+export function CardPlayer({ doc, storageKey, onExit, skipCover = false }: { doc: CardDocument; storageKey?: string; onExit?: () => void; skipCover?: boolean }) {
   const [progress, setProgress] = useState(() => load(doc, storageKey));
   const [solved, setSolved] = useState<Set<string>>(new Set());
   const [turning, setTurning] = useState(false);
@@ -74,7 +74,7 @@ export function CardPlayer({ doc, storageKey, onExit }: { doc: CardDocument; sto
     }
   }, [progress, storageKey]);
 
-  const needsDoor = doc.cover.enabled && progress.doorIndex === null;
+  const needsDoor = !skipCover && doc.cover.enabled && progress.doorIndex === null;
   const order = useMemo(() => playOrder(doc, progress.doorIndex ?? 0), [doc, progress.doorIndex]);
   const page = doc.pages[order[progress.step]];
   const nextPage = doc.pages[order[progress.step + 1]];

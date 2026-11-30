@@ -1,0 +1,37 @@
+/*
+ * Tokens do visual do site. Valores do kit-design-hope e dos mockups SVG.
+ * São fixos: os 4 temas do card (themes/*.css) mudam só a folha do card, nunca o site.
+ */
+:root {
+  --al-paper: #f5ebdd;
+  --al-sand: #ebddc9;
+  --al-rose: #c9afa0;
+  --al-rose-soft: #d3bbad;
+  --al-brown: #795c54;
+  --al-sage: #75816a;
+  --al-mist: #b9c0ae;
+  --al-wine: #843f4c;
+  --al-ink: #4a362f;
+  --al-white: #fffdf7;
+  --al-text-dark: #370505;
+  --al-yellow: #e3b95f;
+  --al-title: #7e6136;
+  --al-rail: #d9d9d9;
+  --al-editor-bar-from: #7b5a52;
+  --al-editor-bar-to: #7d8a67;
+  --al-radius: 12px;
+  --al-border: 2.5px solid var(--al-brown);
+  --al-offset-shadow: 12px 12px 0 rgba(74, 54, 47, 0.55);
+  --al-font-title: "Caveat", "Segoe Print", cursive;
+  --al-font-text: "Lora", Georgia, serif;
+  --al-font-ui: "Inter", system-ui, sans-serif;
+  --al-focus: 0 0 0 3px rgba(132, 63, 76, 0.45);
+}
+
+/* Apelidos usados pelas telas que ainda não foram refeitas (somem quando cada passo as substituir). */
+:root {
+  --al-font-serif: var(--al-font-text);
+  --al-ink-dark: var(--al-text-dark);
+  --al-rose-pale: #e3d3c5;
+  --al-wine-line: #a06970;
+}

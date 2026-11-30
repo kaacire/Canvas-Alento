@@ -1,19 +1,45 @@
+import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
+import logo from "../../assets/logo-alento.png";
+import { useAuth } from "../../lib/auth";
+import { Avatar } from "../Avatar";
+import { IconFolder, IconGamepad, IconHome, IconPlus, IconUser } from "../Icons";
 
-/** Trilho lateral da área logada (Início / Modelos / Mini-games / Biblioteca). */
+type Item = { to: string; label: string; icon: ReactNode; end?: boolean; wine?: boolean };
+
+/** Barra lateral única (106px) de todas as páginas fora do editor e do player. */
 export function Sidebar() {
+  const { user, logout } = useAuth();
+  const items: Item[] = [
+    { to: user ? "/app" : "/", label: "Início", icon: <IconHome />, end: true },
+    { to: user ? "/app/modelos" : "/templates", label: "Modelos", icon: <IconFolder /> },
+    { to: "/app/minigames", label: "Mini-games", icon: <IconGamepad /> },
+    { to: "/comunidade", label: "Comunidade", icon: <span className="rail-circle" />, wine: true },
+    { to: "/app/criar", label: "criar", icon: <span className="rail-circle"><IconPlus size={26} /></span>, wine: true },
+  ];
   return (
     <aside className="rail">
-      <h2>Alento</h2>
-      <nav>
-        <NavLink to="/app" end>Início</NavLink>
-        <NavLink to="/app/modelos">Modelos</NavLink>
-        <NavLink to="/app/minigames">Mini-games</NavLink>
-        <NavLink to="/app/biblioteca">Biblioteca</NavLink>
-        <NavLink to="/app/criar">Criar do zero</NavLink>
-        <NavLink to="/app/perfil">Perfil</NavLink>
-        <NavLink to="/app/configuracoes">Configurações</NavLink>
+      <NavLink to={user ? "/app" : "/"} className="rail-logo" aria-label="Alento — início">
+        <img src={logo} alt="Alento" width="72" height="72" />
+      </NavLink>
+      <nav aria-label="Principal">
+        {items.map((it) => (
+          <NavLink key={it.label} to={it.to} end={it.end} className="rail-item">
+            {it.icon}
+            <span>{it.label}</span>
+          </NavLink>
+        ))}
       </nav>
+      {user && (
+        <div className="rail-foot">
+          <NavLink to="/app/biblioteca">Biblioteca</NavLink>
+          <NavLink to="/app/configuracoes">Configurações</NavLink>
+          <button className="linkbtn" onClick={logout}>Sair</button>
+        </div>
+      )}
+      <NavLink to={user ? "/app/perfil" : "/entrar"} className="rail-avatar" aria-label={user ? "Meu perfil" : "Entrar"}>
+        {user ? <Avatar name={user.name} url={user.avatarUrl} size={48} /> : <IconUser size={48} />}
+      </NavLink>
     </aside>
   );
 }

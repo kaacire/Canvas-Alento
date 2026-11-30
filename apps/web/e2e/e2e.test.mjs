@@ -26,7 +26,7 @@ before(async () => {
     bundle: true,
     format: "esm",
     jsx: "automatic",
-    loader: { ".css": "css" },
+    loader: { ".css": "css", ".png": "dataurl", ".jpg": "dataurl" },
     define: { "import.meta.env": "{}" },
     alias: { "@hope/shared": SHARED, "react-router-dom": join(here, "router-stub.tsx") },
     nodePaths: (process.env.NODE_PATH ?? "").split(":").filter(Boolean),
@@ -274,10 +274,13 @@ describe("comunidade", () => {
     await p.waitForSelector(".fc");
     await p.waitForSelector("text=Favoritos"); // abas extras só para quem tem conta
     const like = p.locator('.fc >> nth=0 >> [aria-label="Curtir"]');
-    assert.match(await like.textContent(), /♡ 1/);
+    assert.equal(await like.getAttribute("aria-pressed"), "false");
+    assert.match(await like.textContent(), /1/);
     await like.click();
     await p.waitForFunction(() => document.querySelector('.fc [aria-label="Descurtir"]'));
-    assert.match(await p.locator('.fc >> nth=0 >> [aria-label="Descurtir"]').textContent(), /♥ 2/);
+    const liked = p.locator('.fc >> nth=0 >> [aria-label="Descurtir"]');
+    assert.equal(await liked.getAttribute("aria-pressed"), "true");
+    assert.match(await liked.textContent(), /2/);
     await p.click('.fc >> nth=0 >> [aria-label="Favoritar"]');
     await p.waitForSelector('.fc >> nth=0 >> [aria-label="Remover dos favoritos"]');
     const calls = await p.evaluate(() => window.__api);
@@ -471,6 +474,30 @@ describe("planos", () => {
     await p.waitForSelector(".plans-badge");
     assert.match(await p.textContent("thead th:nth-child(2)"), /Gratuito.*seu plano/);
     assert.ok(await p.getByRole("button", { name: "Premium: em breve" }).isDisabled());
+    await p.close();
+  });
+});
+
+describe("biblioteca", () => {
+  it("timeline dos últimos abertos, tiles com miniatura e menu de ações", async () => {
+    const p = await open("?view=library&auth=1", { width: 1300, height: 900 });
+    await p.waitForSelector(".lib-timeline li");
+    assert.equal(await p.locator(".lib-timeline li").count(), 3, "só os que têm lastOpenedAt");
+    const labels = await p.locator(".lib-timeline small").allTextContents();
+    assert.match(labels[0], /^hoje, \d{2}:\d{2}$/);
+    assert.equal(labels[1], "ontem");
+    assert.equal(labels[2], "há 2 semanas");
+    const calls = await p.evaluate(() => window.__api);
+    assert.ok(calls.some((c) => c.includes("/experiences?recent=5")));
+    assert.equal(await p.locator("ul.lib > li").count(), 4);
+    assert.ok((await p.locator("ul.lib .lib-sheet .cs-el").count()) > 0, "miniatura renderiza o conteúdo do card");
+    const info = await p.locator("ul.lib > li").nth(0).locator(".lib-info").innerText();
+    assert.match(info, /Meu primeiro/);
+    assert.match(info, /Com link · editado há 2 dias/);
+    assert.match(await p.locator("ul.lib > li").nth(3).locator(".lib-info").innerText(), /Privado · editado há 3 semanas/);
+    await p.getByRole("button", { name: "Ações de Meu primeiro" }).click();
+    assert.equal(await p.getByRole("link", { name: "Abrir", exact: true }).count(), 1);
+    assert.equal(await p.getByRole("button", { name: "Excluir" }).count(), 1);
     await p.close();
   });
 });

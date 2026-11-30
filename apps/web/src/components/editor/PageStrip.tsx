@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CARD_MAX_PAGES, MINIGAME_CATALOG, type CardDocument, type CardPage } from "@hope/shared";
 import { CardIconArt } from "../card/CardIcon";
 import { CardSheet } from "../card/CardSheet";
@@ -25,8 +25,10 @@ function Thumb({ doc, page }: { doc: CardDocument; page: CardPage }) {
   );
 }
 
-export function PageStrip({ doc, pageId, onSelect, onAddBlank, onAddGame, onDuplicate, onDelete, onMove }: Props) {
+export function PageStrip({ doc, pageId, onSelect, onAddBlank, onAddGame, onDuplicate, onDelete, onMove, openMenuToken = 0 }: Props & { openMenuToken?: number }) {
   const [menu, setMenu] = useState(false);
+  // A barra lateral do editor pede para abrir este mesmo menu mudando o token.
+  useEffect(() => { if (openMenuToken > 0) setMenu(true); }, [openMenuToken]);
   const full = doc.pages.length >= CARD_MAX_PAGES;
   const index = doc.pages.findIndex((p) => p.id === pageId);
   return (

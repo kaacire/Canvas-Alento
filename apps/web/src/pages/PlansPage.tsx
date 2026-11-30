@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { PLANS, PLAN_CAPABILITIES, PLAN_FEATURES, PLAN_LABELS, type Plan } from "@hope/shared";
+import { Rabisco } from "../components/Rabisco";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
@@ -14,7 +15,7 @@ export function PlansPage() {
   }, [user]);
 
   return (
-    <section>
+    <section className="al-plans">
       <h1>Planos</h1>
       <p>Você pode criar quantos cards quiser em qualquer plano. O Premium amplia a personalização e libera os arquivos próprios.</p>
       <table className="plans">
@@ -22,7 +23,7 @@ export function PlansPage() {
           <tr>
             <th />
             {PLANS.map((p) => (
-              <th key={p}>
+              <th key={p} className={p === "PREMIUM" ? "plans-premium" : undefined}>
                 {PLAN_LABELS[p]}
                 {current === p && <span className="plans-badge">seu plano</span>}
               </th>
@@ -39,6 +40,7 @@ export function PlansPage() {
         </tbody>
       </table>
       <p><button className="btn" disabled>Premium: em breve</button></p>
+      <Rabisco name="estrela" size={120} className="al-deco al-deco-faint" style={{ right: "4%", bottom: 0 }} />
     </section>
   );
 }

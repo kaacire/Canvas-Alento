@@ -1,4 +1,5 @@
 import type { ThemeKey } from "./themes";
+import type { StudyContent } from "./study";
 
 /**
  * Modelo do CARD: o documento que o editor produz e o player lê.
@@ -340,6 +341,8 @@ export interface CardDocument {
   cover: CardCover;
   ending: CardEnding;
   pages: CardPage[];
+  /** Conteúdo opcional para estudo com flashcards e quiz. */
+  study?: StudyContent;
 }
 
 /** Forma do `Experience.content` guardado no banco. */

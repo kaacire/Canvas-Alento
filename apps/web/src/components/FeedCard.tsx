@@ -4,9 +4,10 @@ import { CATEGORY_LABELS, THEME_LABELS, type FeedItem } from "@hope/shared";
 import { CardSheet } from "./card/CardSheet";
 import { api, friendlyError } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { IconHeart, IconStar } from "./Icons";
 
 /** Card da comunidade: miniatura, criador, curtir, favoritar e abrir. */
-export function FeedCard({ item }: { item: FeedItem }) {
+export function FeedCard({ item, compact }: { item: FeedItem; compact?: boolean }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [liked, setLiked] = useState(item.likedByMe);
@@ -46,22 +47,35 @@ export function FeedCard({ item }: { item: FeedItem }) {
     }
   };
 
+  const pages = `${item.pageCount} ${item.pageCount === 1 ? "página" : "páginas"}`;
+  const actions = (
+    <div className="fc-actions">
+      <button onClick={toggleLike} aria-pressed={liked} aria-label={liked ? "Descurtir" : "Curtir"}>
+        <IconHeart size={22} filled={liked} /> <span>{likes}</span>
+      </button>
+      <button onClick={toggleFav} aria-pressed={faved} aria-label={faved ? "Remover dos favoritos" : "Favoritar"}>
+        <IconStar size={22} filled={faved} /> {!compact && <span>{faved ? "Favoritado" : "Favoritar"}</span>}
+      </button>
+      {!compact && <Link className="fc-open" to={`/e/${item.slug}`}>Abrir</Link>}
+    </div>
+  );
+
   return (
-    <article className="fc">
+    <article className={compact ? "fc fc-compact" : "fc"}>
       <Link to={`/e/${item.slug}`} className="fc-thumb" aria-label={`Abrir ${item.title}`}>
         <CardSheet theme={item.theme} elements={item.preview} />
       </Link>
-      <h3>{item.title}</h3>
-      <p className="fc-meta">
-        {item.owner.username ? <Link to={`/criadores/${item.owner.username}`}>@{item.owner.username}</Link> : item.owner.name}
-        {" · "}{CATEGORY_LABELS[item.category]} · {THEME_LABELS[item.theme]} · {item.pageCount} {item.pageCount === 1 ? "página" : "páginas"}
-      </p>
-      <div className="fc-actions">
-        <button onClick={toggleLike} aria-pressed={liked} aria-label={liked ? "Descurtir" : "Curtir"}>{liked ? "♥" : "♡"} {likes}</button>
-        <button onClick={toggleFav} aria-pressed={faved} aria-label={faved ? "Remover dos favoritos" : "Favoritar"}>{faved ? "★" : "☆"}</button>
-        <Link className="btn" to={`/e/${item.slug}`}>Abrir</Link>
+      <div className="fc-body">
+        <h3>{item.title}</h3>
+        <p className="fc-meta">
+          {item.owner.username ? <Link to={`/criadores/${item.owner.username}`}>@{item.owner.username}</Link> : item.owner.name}
+          {" · "}{CATEGORY_LABELS[item.category]}
+          <br />
+          {THEME_LABELS[item.theme]} · {pages}
+        </p>
+        {actions}
+        {error && <p className="form-error" role="alert">{error}</p>}
       </div>
-      {error && <p className="form-error" role="alert">{error}</p>}
     </article>
   );
 }

@@ -12,7 +12,7 @@ export function FeedPage() {
   const query = tab === "following" ? "following=1" : tab === "favorites" ? "favorites=1" : "";
   const empty = tab === "following" ? "Você ainda não segue ninguém, ou quem você segue não publicou nada." : tab === "favorites" ? "Você ainda não favoritou nenhum card." : "Ainda não há cards publicados.";
   return (
-    <section>
+    <section className="al-community">
       <h1>Comunidade</h1>
       <div className="tabs" role="tablist">
         {tabs.map(([id, label]) => (

@@ -26,4 +26,8 @@ export const visibilitySchema = z.object({
   accessMode: z.enum(ACCESS_MODES).optional(),
 });
 
-export const listQuerySchema = z.object({ category: z.enum(CATEGORIES).optional() });
+export const listQuerySchema = z.object({
+  category: z.enum(CATEGORIES).optional(),
+  /** `?recent=5`: só os últimos cards abertos (lastOpenedAt), do mais recente para o mais antigo. */
+  recent: z.coerce.number().int().min(1).max(10).optional(),
+});

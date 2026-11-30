@@ -117,3 +117,27 @@
 .ed-pair { display: grid; grid-template-columns: 1fr 1.6fr auto; gap: 6px; margin-bottom: 6px; }
 .ed-pair button { border: 1px solid rgba(0,0,0,.25); border-radius: 6px; background: transparent; cursor: pointer; padding: 0 8px; }
 .ed-pair button:disabled { opacity: .4; cursor: default; }
+
+/* ---- Redesign: barra marrom com ícones, painel sálvia largo, aba de recolher ---- */
+.ed-top { background: linear-gradient(90deg, #795c54 0%, #795c54 38%, #75816a 100%); }
+.ed-menus button { font-size: 1.25rem; letter-spacing: .02em; }
+.ed-rail { width: 112px; background: #795c54; overflow-y: auto; }
+.ed-rail button { color: #e7d6c8; padding: 12px 4px; font-size: .9rem; position: relative; }
+.ed-rail button svg { color: #f1e1d3; }
+.ed-rail button.on { background: rgba(255, 255, 255, .12); }
+.ed-rail button:hover:not(:disabled) { background: rgba(255, 255, 255, .08); }
+.ed-rail button:disabled { opacity: .6; cursor: default; }
+.ed-rail button:focus-visible, .ed-collapse:focus-visible { outline: 2px solid #fffdf7; outline-offset: -3px; }
+.ed-soon { font-style: normal; font-family: "Inter", system-ui, sans-serif; font-size: .62rem; background: #f1e1d3; color: #795c54; border-radius: 999px; padding: 1px 7px; margin-top: 2px; }
+.ed-panel { width: 278px; background: #a3a693; padding: 16px; }
+.ed-search { display: flex; align-items: center; gap: 8px; background: #fffdf7; border: 1.5px solid #795c54; border-radius: 12px; padding: 0 10px; margin-bottom: 14px; color: #795c54; }
+.ed-search input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 10px 0; color: #4a362f; outline: none; }
+.ed-search:focus-within { box-shadow: 0 0 0 3px rgba(132, 63, 76, .45); }
+.ed-icons { grid-template-columns: repeat(3, 1fr); }
+.ed-icons button, .ed-textpanel button { background: #d3bbad; border-radius: 12px; }
+.ed-icons button { padding: 8px; }
+.ed-textpanel button { border: 0; padding: 14px; text-align: left; cursor: pointer; color: #4a362f; }
+.ed-collapse { align-self: center; flex-shrink: 0; width: 28px; height: 70px; margin: 0 -14px 0 -1px; position: relative; z-index: 3; background: #795c54; color: #f1e1d3; border: 0; border-radius: 0 12px 12px 0; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.ed-work { min-width: 0; }
+.ed-addbtn { background: #795c54; color: #f1e1d3; border-radius: 14px; font-family: "Lora", Georgia, serif; }
+@media (max-width: 720px) { .ed-rail { width: 76px; } .ed-panel { width: 200px; } .ed-collapse { margin-right: 0; } }

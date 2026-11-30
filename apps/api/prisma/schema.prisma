@@ -105,6 +105,7 @@ model User {
   following     Follow[]         @relation("Follower")
   followers     Follow[]         @relation("Followed")
   progress      ParticipantProgress[]
+  flashcardProgress FlashcardProgress[]
 }
 
 model Subscription {
@@ -172,6 +173,7 @@ model Experience {
   accessMode       AccessMode @default(OPEN)
   isDraft          Boolean    @default(true)
   publishedAt      DateTime? // quando entrou na comunidade (ordena o feed)
+  lastOpenedAt     DateTime? // última vez que o dono abriu no editor ou no player (timeline da Biblioteca)
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
 
@@ -182,8 +184,10 @@ model Experience {
   minigames      ExperienceMinigame[]
   mediaUsages    MediaUsage[]
   progress       ParticipantProgress[]
+  flashcardProgress FlashcardProgress[]
 
   @@index([ownerId])
+  @@index([ownerId, lastOpenedAt])
   @@index([visibility])
   @@index([visibility, publishedAt])
 }
@@ -282,6 +286,22 @@ model ParticipantProgress {
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([experienceId, userId])
+}
+
+/// Marcações de estudo por participante, experiência e ID estável do flashcard.
+model FlashcardProgress {
+  id           String   @id @default(uuid()) @db.Uuid
+  experienceId String   @db.Uuid
+  userId       String   @db.Uuid
+  cardId       String
+  state        String   // ERREI, REVISAR ou ACERTEI
+  updatedAt    DateTime @updatedAt
+
+  experience Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([experienceId, userId, cardId])
+  @@index([userId, experienceId])
 }
 
 // ---------- Recursos sociais (sem comentários/chat inicialmente) ----------

@@ -1,9 +1,11 @@
 import { Router } from "express";
+import { z } from "zod";
 import { createEmptyCard } from "@hope/shared";
-import { asyncHandler } from "../../lib/http";
+import { asyncHandler, HttpError } from "../../lib/http";
 import { prisma } from "../../lib/prisma";
 import { requireAuth } from "../../middlewares/auth";
 import { purgeOrphans } from "../media/orphans";
+import { libraryPreview } from "./library";
 import { assertOwnMedia, findOwned, generateSlug, parseCard, syncMediaUsage, toExperience, toJson } from "./helpers";
 import { createExperienceSchema, listQuerySchema, themeSchema, updateExperienceSchema, visibilitySchema } from "./schemas";
 
@@ -11,20 +13,62 @@ import { createExperienceSchema, listQuerySchema, themeSchema, updateExperienceS
 export const router = Router();
 router.use(requireAuth);
 
-/** Lista sem o conteúdo (leve): é a Biblioteca. */
+const studyStateSchema = z.enum(["errei", "revisar", "acertei"]);
+const studyIds = (content: unknown) => {
+  const card = parseCard(content);
+  return new Set(card.study?.flashcards.map((item) => item.id) ?? []);
+};
+
+router.get(
+  "/:id/study-progress",
+  asyncHandler(async (req, res) => {
+    const row = await findOwned(String(req.params.id), req.user!.id);
+    if (!row || !parseCard(row.content).study) throw new HttpError(404, "STUDY_CONTENT_NOT_FOUND", "Este card não tem conteúdo de estudo");
+    const records = await prisma.flashcardProgress.findMany({
+      where: { experienceId: row.id, userId: req.user!.id },
+      select: { cardId: true, state: true, updatedAt: true },
+    });
+    res.json({ progress: Object.fromEntries(records.map((record) => [record.cardId, { state: record.state, updatedAt: record.updatedAt }])) });
+  }),
+);
+
+router.put(
+  "/:id/study-progress/:cardId",
+  asyncHandler(async (req, res) => {
+    const row = await findOwned(String(req.params.id), req.user!.id);
+    const cardId = z.string().min(1).max(40).parse(req.params.cardId);
+    const { state } = z.object({ state: studyStateSchema }).parse(req.body);
+    if (!studyIds(row.content).has(cardId)) throw new HttpError(404, "FLASHCARD_NOT_FOUND", "Este flashcard não existe neste card");
+    const where = { experienceId_userId_cardId: { experienceId: row.id, userId: req.user!.id, cardId } };
+    const saved = await prisma.flashcardProgress.upsert({
+      where,
+      update: { state },
+      create: { experienceId: row.id, userId: req.user!.id, cardId, state },
+      select: { cardId: true, state: true, updatedAt: true },
+    });
+    res.json({ progress: saved });
+  }),
+);
+
+/**
+ * A Biblioteca: resumo de cada card + miniatura da primeira página (o conteúdo inteiro não sai daqui).
+ * Sem `recent`, do editado mais recentemente para o mais antigo; com `recent=N`, os N últimos abertos.
+ */
 router.get(
   "/",
   asyncHandler(async (req, res) => {
-    const { category } = listQuerySchema.parse(req.query);
+    const { category, recent } = listQuerySchema.parse(req.query);
     const rows = await prisma.experience.findMany({
-      where: { ownerId: req.user!.id, ...(category ? { category } : {}) },
-      orderBy: { updatedAt: "desc" },
+      where: { ownerId: req.user!.id, ...(category ? { category } : {}), ...(recent ? { lastOpenedAt: { not: null } } : {}) },
+      orderBy: recent ? { lastOpenedAt: "desc" } : { updatedAt: "desc" },
+      ...(recent ? { take: recent } : {}),
       select: {
         id: true, title: true, category: true, theme: true, slug: true, visibility: true,
-        accessMode: true, isDraft: true, sourceTemplateId: true, createdAt: true, updatedAt: true,
+        accessMode: true, isDraft: true, sourceTemplateId: true, createdAt: true, updatedAt: true, lastOpenedAt: true,
+        content: true,
       },
     });
-    res.json({ experiences: rows });
+    res.json({ experiences: rows.map(({ content, ...r }) => ({ ...r, ...libraryPreview(content) })) });
   }),
 );
 
@@ -45,10 +89,13 @@ router.post(
   }),
 );
 
+/** Abrir o card no editor: devolve o card e marca `lastOpenedAt` (alimenta "Abertos recentemente"). */
 router.get(
   "/:id",
   asyncHandler(async (req, res) => {
-    res.json({ experience: toExperience(await findOwned(String(req.params.id), req.user!.id)) });
+    const current = await findOwned(String(req.params.id), req.user!.id);
+    const row = await prisma.experience.update({ where: { id: current.id }, data: { lastOpenedAt: new Date() } });
+    res.json({ experience: toExperience(row) });
   }),
 );
 

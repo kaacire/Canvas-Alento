@@ -1,5 +1,5 @@
 import { Outlet, Route, Routes } from "react-router-dom";
-import { MainNavigation } from "./components/navigation/MainNavigation";
+import { AppShell } from "./layouts/AppShell";
 import { DashboardLayout } from "./layouts/DashboardLayout";
 import { CreateExperiencePage } from "./pages/CreateExperiencePage";
 import { CreatorPage } from "./pages/CreatorPage";
@@ -16,6 +16,7 @@ import { PlayPage } from "./pages/PlayPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { StudyPage } from "./pages/StudyPage";
 
 /** Filtro SVG do tema Rabisco (traço de lápis tremido), definido uma vez para a página toda. */
 function RabiscoFilter() {
@@ -31,12 +32,9 @@ function RabiscoFilter() {
 
 function PublicLayout() {
   return (
-    <>
-      <MainNavigation />
-      <main className="page">
-        <Outlet />
-      </main>
-    </>
+    <AppShell>
+      <Outlet />
+    </AppShell>
   );
 }
 
@@ -61,6 +59,7 @@ export function App() {
           <Route index element={<DashboardPage />} />
           <Route path="modelos" element={<GalleryPage />} />
           <Route path="criar" element={<CreateExperiencePage />} />
+          <Route path="criar/estudar/:experienceId" element={<StudyPage />} />
           <Route path="minigames" element={<MinigamesPage />} />
           <Route path="biblioteca" element={<LibraryPage />} />
           <Route path="perfil" element={<ProfilePage />} />

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { FeedList } from "../components/FeedList";
 import { api, ApiError, friendlyError } from "../lib/api";
 import { Avatar } from "../components/Avatar";
+import { IconUser } from "../components/Icons";
 import { useAuth } from "../lib/auth";
 
 interface Creator {
@@ -52,20 +53,21 @@ export function CreatorPage() {
   if (!creator) return <section><p>Carregando…</p></section>;
   const isMe = user?.id === creator.id;
   return (
-    <section>
+    <section className="al-creator">
       <header className="creator">
         <div className="creator-id">
-          <Avatar name={creator.name} url={creator.avatarUrl} size={72} />
-          <div>
-            <h1>{creator.name}</h1>
-            <p className="fc-meta">@{creator.username} · {creator.followers} seguidores · {creator.following} seguindo · {creator.publishedExperiences} publicações</p>
-            {creator.bio && <p>{creator.bio}</p>}
-          </div>
+          {creator.avatarUrl ? <Avatar name={creator.name} url={creator.avatarUrl} size={126} /> : <IconUser size={126} className="creator-ghost" />}
+          <strong className="creator-name">{creator.name}</strong>
         </div>
-        {!isMe && <button className="btn" disabled={busy} onClick={toggleFollow}>{creator.viewerFollows ? "Seguindo" : "Seguir"}</button>}
+        <div className="creator-info">
+          <p className="creator-bio">{creator.bio || <span className="al-placeholder">[ este criador ainda não escreveu uma bio ]</span>}</p>
+          <p className="fc-meta">@{creator.username} · {creator.followers} seguidores · {creator.following} seguindo · {creator.publishedExperiences} publicações</p>
+        </div>
+        {!isMe && <button className="btn creator-follow" disabled={busy} onClick={toggleFollow}>{creator.viewerFollows ? "Seguindo" : "Seguir"}</button>}
       </header>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <FeedList query={`owner=${creator.username}`} empty="Este criador ainda não publicou nada." />
+      <h2 className="al-sub">Publicações</h2>
+      <FeedList compact query={`owner=${creator.username}`} empty="Este criador ainda não publicou nada." />
     </section>
   );
 }

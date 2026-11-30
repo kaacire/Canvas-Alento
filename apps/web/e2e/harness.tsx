@@ -12,6 +12,8 @@ import { CreatorPage } from "../src/pages/CreatorPage";
 import { PlansPage } from "../src/pages/PlansPage";
 import { ProfilePage } from "../src/pages/ProfilePage";
 import { SettingsPage } from "../src/pages/SettingsPage";
+import { LoginPage } from "../src/pages/LoginPage";
+import { RegisterPage } from "../src/pages/RegisterPage";
 import "../src/styles/base.css";
 import "../src/styles/themes/romantic-diary.css";
 import "../src/styles/themes/monochrome.css";
@@ -20,9 +22,16 @@ import "../src/styles/themes/modern-pastel.css";
 import "../src/styles/card.css";
 import "../src/styles/player.css";
 import "../src/styles/editor.css";
+import "../src/styles/shell.css";
+import "../src/styles/pages.css";
+import "../src/styles/step2.css";
+import "../src/styles/step3.css";
+import { AppShell } from "../src/layouts/AppShell";
 
 const q = new URLSearchParams(location.search);
 const view = q.get("view") ?? "editor";
+if (q.get("recentes")) localStorage.setItem("alento.recentes", JSON.stringify(["a"]));
+(window as any).__path = q.get("path") ?? "/";
 // Os ids das páginas são sorteados ao montar o card; guardamos o card da sessão para a recarga ver o mesmo.
 const cacheKey = `harness.card.${location.search}`;
 let card = (() => {
@@ -101,15 +110,24 @@ window.fetch = (async (url: string, init?: RequestInit) => {
     return json({ experience: {} });
   }
   if (u.includes("/experiences/")) return json({ experience: { id: "x", slug: null, visibility: "PRIVATE", accessMode: "OPEN", content: card } });
-  if (u.endsWith("/experiences")) {
-    return json({ experiences: [{ id: "a", title: "Meu primeiro", category: "RELATIONSHIP_LETTERS", theme: "DOODLE", slug: "s", visibility: "LINK", updatedAt: new Date().toISOString() }] });
+  if (u.split("?")[0].endsWith("/experiences")) {
+    const day = 86400000;
+    const mk = (id: string, title: string, theme: string, vis: string, ago: number, opened?: number) => ({
+      id, title, category: "RELATIONSHIP_LETTERS", theme, slug: vis === "PRIVATE" ? null : "s-" + id, visibility: vis,
+      updatedAt: new Date(Date.now() - ago * day).toISOString(),
+      lastOpenedAt: opened === undefined ? null : new Date(Date.now() - opened * day).toISOString(),
+      pageCount: 3, preview: card.pages[0]?.kind === "content" ? card.pages[0].elements : [],
+    });
+    const all = [mk("a", "Meu primeiro", "DOODLE", "LINK", 2, 0), mk("b", "Segundo card", "MODERN_PASTEL", "PRIVATE", 5, 1), mk("c", "Terceiro", "MONOCHROME", "PUBLISHED", 9), mk("d", "Quarto", "ROMANTIC_DIARY", "PRIVATE", 21, 14)];
+    if (u.includes("recent=")) return json({ experiences: all.filter((x) => x.lastOpenedAt).sort((x, y) => +new Date(y.lastOpenedAt!) - +new Date(x.lastOpenedAt!)) });
+    return json({ experiences: all });
   }
   return realFetch(url as never, init);
 }) as typeof fetch;
 
-const View = { editor: EditorPage, player: PlayPage, minigames: MinigamesPage, gallery: GalleryPage, library: LibraryPage, feed: FeedPage, creator: CreatorPage, plans: PlansPage, profile: ProfilePage, settings: SettingsPage }[view as "editor"];
+const View = { editor: EditorPage, player: PlayPage, minigames: MinigamesPage, gallery: GalleryPage, library: LibraryPage, feed: FeedPage, creator: CreatorPage, plans: PlansPage, profile: ProfilePage, settings: SettingsPage, login: LoginPage, register: RegisterPage }[view as "editor"];
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <AuthProvider>
-    <View />
+    {q.get("shell") ? <AppShell><View /></AppShell> : <View />}
   </AuthProvider>,
 );

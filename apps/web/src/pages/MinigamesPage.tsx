@@ -26,7 +26,7 @@ export function MinigamesPage() {
       </div>
       {open && (
         <div className="ed-modal-back" onMouseDown={(e) => e.target === e.currentTarget && setOpen(null)}>
-          <div className="ed-modal" style={{ width: "min(360px, 92vw)" }}>
+          <div className="ed-modal" style={{ width: "min(480px, 92vw)" }}>
             <header><span /><button onClick={() => setOpen(null)} aria-label="Fechar">×</button></header>
             <CardSheet theme="ROMANTIC_DIARY" className="pl-game-sheet"><MinigameView page={open} onSolved={() => undefined} /></CardSheet>
           </div>

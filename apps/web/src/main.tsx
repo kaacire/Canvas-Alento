@@ -10,6 +10,10 @@ import "./styles/themes/modern-pastel.css";
 import "./styles/card.css";
 import "./styles/player.css";
 import "./styles/editor.css";
+import "./styles/shell.css";
+import "./styles/pages.css";
+import "./styles/step2.css";
+import "./styles/step3.css";
 import { AuthProvider } from "./lib/auth";
 import { applyTheme } from "./lib/theme";
 

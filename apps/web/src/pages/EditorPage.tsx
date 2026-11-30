@@ -40,6 +40,7 @@ import {
   type Visibility,
 } from "@hope/shared";
 import { CardIconArt } from "../components/card/CardIcon";
+import { IconCollapse, IconExpand, IconFolder, IconGamepad, IconHome, IconPalette, IconPhoto, IconCards, IconSearch, IconShapes, IconText, IconUndo, IconRedo } from "../components/Icons";
 import { CardPlayer } from "../components/card/CardPlayer";
 import { MinigameView } from "../components/card/Minigames";
 import { CardSheet } from "../components/card/CardSheet";
@@ -65,6 +66,8 @@ export function EditorPage() {
   const [pageId, setPageId] = useState("");
   const [selId, setSelId] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>("elements");
+  const [menuToken, setMenuToken] = useState(0);
+  const [search, setSearch] = useState("");
   const [dialog, setDialog] = useState<Dialog>(null);
   const [save, setSave] = useState<Save>("idle");
   const [shareBusy, setShareBusy] = useState(false);
@@ -192,8 +195,8 @@ export function EditorPage() {
           <button disabled title="Por enquanto só o formato retangular">Redimensionar</button>
         </div>
         <div className="ed-undo">
-          <button onClick={() => setHist((h) => (h ? undo(h) : h))} disabled={!canUndo(hist)} aria-label="Desfazer">↩</button>
-          <button onClick={() => setHist((h) => (h ? redo(h) : h))} disabled={!canRedo(hist)} aria-label="Refazer">↪</button>
+          <button onClick={() => setHist((h) => (h ? undo(h) : h))} disabled={!canUndo(hist)} aria-label="Desfazer"><IconUndo size={26} /></button>
+          <button onClick={() => setHist((h) => (h ? redo(h) : h))} disabled={!canRedo(hist)} aria-label="Refazer"><IconRedo size={26} /></button>
         </div>
         <input className="ed-title" value={doc.title} maxLength={80} placeholder="projeto sem nome" aria-label="Nome do card" onChange={(e) => apply((d) => setTitle(d, e.target.value), "title")} onBlur={endGesture} />
         <select className="ed-theme" value={doc.theme} aria-label="Tema" onChange={(e) => apply((d) => setTheme(d, e.target.value as ThemeKey))}>
@@ -206,15 +209,24 @@ export function EditorPage() {
 
       <div className="ed-body">
         <nav className="ed-rail" aria-label="Ferramentas">
-          <button onClick={() => navigate("/app")}><span>⌂</span>Início</button>
-          <button onClick={() => navigate("/app/modelos")}><span>▤</span>Modelos</button>
-          <button className={panel === "text" ? "on" : ""} onClick={() => setPanel(panel === "text" ? null : "text")}><span>T</span>Texto</button>
-          <button className={panel === "elements" ? "on" : ""} onClick={() => setPanel(panel === "elements" ? null : "elements")}><span>❖</span>Elementos</button>
-          <button className={panel === "photos" ? "on" : ""} onClick={() => setPanel(panel === "photos" ? null : "photos")}><span>▣</span>Fotos</button>
+          <button onClick={() => navigate("/app")}><IconHome size={34} />Início</button>
+          <button onClick={() => navigate("/app/modelos")}><IconFolder size={34} />Modelos</button>
+          <button className={panel === "text" ? "on" : ""} onClick={() => setPanel(panel === "text" ? null : "text")}><IconText size={34} />Texto</button>
+          <button className={panel === "elements" ? "on" : ""} onClick={() => setPanel(panel === "elements" ? null : "elements")}><IconCards size={34} />Elementos</button>
+          <button disabled title="Em breve" aria-disabled="true"><IconPalette size={34} />Cores<em className="ed-soon">em breve</em></button>
+          <button onClick={() => setMenuToken((n) => n + 1)}><IconGamepad size={34} />Mini-games</button>
+          <button disabled title="Em breve" aria-disabled="true"><IconShapes size={34} />Formas<em className="ed-soon">em breve</em></button>
+          <button className={panel === "photos" ? "on" : ""} onClick={() => setPanel(panel === "photos" ? null : "photos")}><IconPhoto size={34} />Fotos</button>
         </nav>
 
         {panel && (
           <aside className="ed-panel">
+            {panel === "elements" && (
+              <label className="ed-search">
+                <IconSearch size={20} />
+                <input type="search" value={search} placeholder="Buscar elementos" aria-label="Buscar elementos" onChange={(e) => setSearch(e.target.value)} />
+              </label>
+            )}
             {panel === "photos" ? (
               <PhotosPanel canUpload={canUpload} disabled={page.kind !== "content"}
                 onPick={(f, ratio) => addNew(createImageElement(f.id, ratio, { w: 200 }))}
@@ -227,7 +239,7 @@ export function EditorPage() {
               </div>
             ) : (
               <div className="ed-icons">
-                {CARD_ICONS.map((i) => (
+                {CARD_ICONS.filter((i) => CARD_ICON_LABELS[i].toLowerCase().includes(search.trim().toLowerCase())).map((i) => (
                   <button key={i} title={CARD_ICON_LABELS[i]} aria-label={`Adicionar ${CARD_ICON_LABELS[i]}`} onClick={() => addNew(createIconElement(i))} disabled={page.kind !== "content"}>
                     <div data-theme="romantic-diary"><CardIconArt icon={i} /></div>
                   </button>
@@ -236,6 +248,10 @@ export function EditorPage() {
             )}
           </aside>
         )}
+
+        <button className="ed-collapse" onClick={() => setPanel(panel ? null : "elements")} aria-label={panel ? "Recolher painel" : "Abrir painel"} aria-expanded={!!panel}>
+          {panel ? <IconCollapse size={24} /> : <IconExpand size={24} />}
+        </button>
 
         <main className="ed-work">
           <div className="ed-inspector-slot">{selected ? <Inspector ref={textRef} el={selected}
@@ -263,7 +279,7 @@ export function EditorPage() {
             )}
           </div>
 
-          <PageStrip doc={doc} pageId={page.id} onSelect={(id) => { setPageId(id); setSelId(null); }}
+          <PageStrip openMenuToken={menuToken} doc={doc} pageId={page.id} onSelect={(id) => { setPageId(id); setSelId(null); }}
             onAddBlank={() => addPageAndSelect(createContentPage())}
             onAddGame={(g) => isPlayableMinigame(g) && addPageAndSelect(createMinigamePage(g))}
             onDuplicate={() => apply((d) => duplicatePage(d, pageId))}
@@ -276,7 +292,7 @@ export function EditorPage() {
         <SettingsDialog doc={doc} onCover={(p) => apply((d) => updateCover(d, p), "cover")} onEnding={(p) => apply((d) => updateEnding(d, p), "ending")} onClose={() => { endGesture(); setDialog(null); }} />
       )}
       {dialog === "share" && <ShareDialog visibility={meta.visibility} accessMode={meta.accessMode} slug={meta.slug} busy={shareBusy} error={shareError} onApply={applyShare} onClose={() => setDialog(null)} />}
-      {dialog === "preview" && <div className="ed-preview"><CardPlayer doc={doc} onExit={() => setDialog(null)} /></div>}
+      {dialog === "preview" && <div className="ed-preview"><CardPlayer doc={doc} skipCover onExit={() => setDialog(null)} /></div>}
     </div>
   );
 }

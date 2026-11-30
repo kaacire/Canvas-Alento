@@ -1,0 +1,78 @@
+/* ---- Passo 2: entrar, criar conta, planos, comunidade, criador ---- */
+
+/* Títulos de página: Lora itálico, #7E6136 */
+.shell .al-auth h1, .shell .al-plans h1, .shell .al-community h1 {
+  font-family: var(--al-font-text); font-style: italic; font-weight: 500; font-size: clamp(2.4rem, 5vw, 3.6rem);
+  letter-spacing: 0.08em; color: var(--al-title); margin: 0 0 10px;
+}
+
+/* Folha creme dos formulários, com sombra deslocada */
+.al-auth.auth { max-width: none; margin: 0; }
+.al-auth { position: relative; min-height: 600px; display: flex; justify-content: center; align-items: flex-start; padding-top: 24px; }
+.al-sheet {
+  position: relative; z-index: 1; width: min(540px, 100%); background: var(--al-white);
+  border: var(--al-border); border-radius: 6px; box-shadow: var(--al-offset-shadow); padding: 30px 40px 34px;
+}
+.al-sheet form { display: flex; flex-direction: column; gap: 14px; }
+.shell .al-sheet label { display: flex; flex-direction: column; gap: 6px; color: var(--al-ink); font-size: 1rem; }
+.shell .al-sheet input { height: 46px; padding: 0 16px; border: 2px solid var(--al-brown); border-radius: var(--al-radius); font-size: 1rem; color: var(--al-ink); }
+.al-sheet input::placeholder { color: var(--al-rose); opacity: 1; }
+.shell .btn.al-wide { width: 100%; height: 52px; font-size: 1.2rem; margin-top: 12px; }
+.al-alt { text-align: center; margin: 16px 0 0; color: var(--al-ink); }
+.shell a.al-outline { display: inline-block; padding: 8px 40px; border: 2px solid var(--al-wine); border-radius: var(--al-radius); color: var(--al-wine); text-decoration: none; background: var(--al-white); }
+.shell a.al-strong { color: var(--al-wine); font-weight: 600; text-decoration: none; }
+.al-deco { position: absolute; z-index: 0; pointer-events: none; }
+.al-deco-faint { opacity: 0.55; }
+
+/* Planos */
+.al-plans { position: relative; padding-bottom: 130px; }
+.al-plans p { max-width: 80ch; }
+.shell .plans { background: none; border-radius: 0; padding: 0; width: 100%; max-width: none; border-collapse: separate; border-spacing: 0 6px; margin: 14px 0; }
+.shell .plans th, .shell .plans td { border: 0; padding: 8px 18px; text-align: left; font-weight: 400; color: var(--al-text-dark); }
+.shell .plans th:first-child, .shell .plans td:first-child { width: 46%; border-radius: 10px 0 0 10px; }
+.shell .plans th:last-child, .shell .plans td:last-child { border-radius: 0 10px 10px 0; }
+.shell .plans th:nth-child(n+2), .shell .plans td:nth-child(n+2) { border-left: 2px solid var(--al-brown); }
+.shell .plans thead th { background: var(--al-rose-soft); font-size: 1.3rem; font-weight: 700; padding: 12px 18px; }
+.shell .plans thead th.plans-premium { color: var(--al-wine); }
+.shell .plans tbody tr:nth-child(odd) > * { background: rgba(211, 187, 173, 0.45); }
+.shell .plans tbody tr:nth-child(even) > * { background: transparent; }
+.shell .plans-badge { margin-left: 14px; font: 400 0.85rem var(--al-font-text); background: var(--al-sage); color: var(--al-text-dark); padding: 4px 20px; border-radius: 999px; opacity: 0.8; }
+.shell .al-plans .btn:disabled { background: var(--al-rose-soft); color: var(--al-brown); opacity: 0.9; padding: 14px 44px; font-size: 1.2rem; }
+
+/* Comunidade */
+.shell .tabs { gap: 14px; margin: 18px 0 22px; }
+.shell .tabs button { background: var(--al-rose-soft); color: var(--al-text-dark); border: 0; border-radius: var(--al-radius); padding: 10px 28px; font: 400 1.1rem var(--al-font-text); }
+.shell .tabs button.on { background: var(--al-wine); color: var(--al-white); }
+.shell .fc-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 24px; }
+.shell .fc { background: var(--al-rose); border-radius: 16px; padding: 14px 16px 16px; gap: 6px; }
+.shell .fc-thumb { width: 62%; margin: 0 auto 10px; border: var(--al-border); border-radius: 6px; box-shadow: 7px 7px 0 rgba(74, 54, 47, 0.55); overflow: hidden; }
+.shell .fc h3 { font: 700 1.2rem var(--al-font-text); color: var(--al-text-dark); margin: 4px 0 0; }
+.shell .fc-meta { font-size: 0.82rem; opacity: 1; color: var(--al-text-dark); line-height: 1.45; }
+.shell .fc-meta a { color: var(--al-text-dark); text-decoration: none; }
+.shell .fc-actions { gap: 16px; padding-top: 12px; }
+.shell .fc-actions button { display: inline-flex; align-items: center; gap: 4px; border: 0; border-radius: 0; background: none; padding: 0; color: var(--al-text-dark); font: 400 0.95rem var(--al-font-text); }
+.shell .fc-actions a.fc-open { margin-left: auto; color: var(--al-wine); font-weight: 700; text-decoration: none; font-size: 0.95rem; }
+
+/* Criador */
+.shell .creator { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; gap: 24px 30px; align-items: start; border-bottom: 1.5px solid var(--al-rose); padding-bottom: 26px; margin-bottom: 0; }
+.creator-id { flex-direction: column; align-items: center; gap: 10px; }
+.creator-ghost { color: var(--al-text-dark); stroke-width: 1.1; }
+.creator-name { font: 700 1.3rem var(--al-font-text); color: var(--al-text-dark); text-align: center; }
+.creator-bio { background: var(--al-rose-soft); border-radius: 12px; padding: 22px 24px; margin: 0 0 12px; min-height: 100px; color: var(--al-ink); }
+.al-placeholder { font-style: italic; opacity: 0.75; }
+.shell .creator-follow { margin-top: 14px; padding: 12px 44px; font-size: 1.1rem; }
+.shell .al-creator .al-sub { font: 400 2rem var(--al-font-text); margin: 18px 0 14px; }
+.shell .fc-grid-compact { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; }
+.shell .fc-compact { flex-direction: row; align-items: stretch; gap: 14px; min-height: 145px; }
+.shell .fc-compact .fc-thumb { width: 74px; margin: 0; align-self: flex-start; flex: none; box-shadow: 4px 4px 0 rgba(74, 54, 47, 0.55); }
+.shell .fc-compact .fc-body { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.shell .fc-compact .fc-actions { margin-top: auto; justify-content: flex-end; padding-top: 6px; }
+.shell .fc:not(.fc-compact) .fc-body { display: contents; }
+
+@media (max-width: 720px) {
+  .al-sheet { padding: 22px 20px 26px; box-shadow: 8px 8px 0 rgba(74, 54, 47, 0.55); }
+  .al-deco { display: none; }
+  .shell .creator { grid-template-columns: 1fr; }
+  .shell .plans th:first-child, .shell .plans td:first-child { width: 40%; }
+  .shell .plans th, .shell .plans td { padding: 8px 10px; }
+}

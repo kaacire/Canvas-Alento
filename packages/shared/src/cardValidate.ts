@@ -27,6 +27,7 @@ import {
   type CardPage,
 } from "./card";
 import { THEMES, type ThemeKey } from "./themes";
+import type { StudyContent, StudyDifficulty, StudyFlashcard, StudyQuestion } from "./study";
 
 /**
  * Validação sem dependências, usada pela API (antes de gravar) e pelo web
@@ -93,6 +94,50 @@ function cleanElement(raw: unknown, i: number, seen: Set<string>, errors: string
   }
   errors.push(`${where}: tipo de elemento desconhecido`);
   return null;
+}
+
+function cleanStudy(raw: unknown, errors: string[]): StudyContent | undefined {
+  if (!isObj(raw)) { errors.push("study precisa ser um objeto"); return undefined; }
+  const cardsRaw = Array.isArray(raw.flashcards) ? raw.flashcards : [];
+  const questionsRaw = Array.isArray(raw.questions) ? raw.questions : [];
+  if (cardsRaw.length > 100) errors.push("study: máximo de 100 flashcards");
+  if (questionsRaw.length > 100) errors.push("study: máximo de 100 perguntas");
+  const ids = new Set<string>();
+  const flashcards: StudyFlashcard[] = cardsRaw.slice(0, 100).flatMap((item, i) => {
+    if (!isObj(item)) { errors.push(`study: flashcard ${i + 1} inválido`); return []; }
+    if (typeof item.id !== "string" || !/^[\w-]{1,40}$/.test(item.id) || ids.has(item.id)) errors.push(`study: ID de flashcard inválido ou duplicado na posição ${i + 1}`);
+    const id = cleanId(item.id, `study-card-${i + 1}`, ids);
+    return [{
+      id,
+      front: str(item.front, 300),
+      back: str(item.back, 600),
+      ...(typeof item.explanation === "string" ? { explanation: str(item.explanation, 600) } : {}),
+      topic: str(item.topic, 80),
+      difficulty: oneOf(["easy", "medium", "hard"] as const, item.difficulty, "easy") as StudyDifficulty,
+    }];
+  });
+  const questionIds = new Set<string>();
+  const questions: StudyQuestion[] = questionsRaw.slice(0, 100).flatMap((item, i) => {
+    if (!isObj(item)) { errors.push(`study: pergunta ${i + 1} inválida`); return []; }
+    if (typeof item.id !== "string" || !/^[\w-]{1,40}$/.test(item.id) || questionIds.has(item.id)) errors.push(`study: ID de pergunta inválido ou duplicado na posição ${i + 1}`);
+    const id = cleanId(item.id, `study-question-${i + 1}`, questionIds);
+    const options = Array.isArray(item.options) ? item.options.slice(0, 6).map((option) => str(option, 240)) : [];
+    if (options.length < 2) errors.push(`study: pergunta ${i + 1} precisa ter pelo menos 2 alternativas`);
+    const correctAnswer = item.correctAnswer === null ? null : item.correctAnswer;
+    if (correctAnswer !== null && (!Number.isInteger(correctAnswer) || Number(correctAnswer) < 0 || Number(correctAnswer) >= options.length)) {
+      errors.push(`study: gabarito inválido na pergunta ${i + 1}`);
+    }
+    const flashcardIds = Array.isArray(item.flashcardIds) ? item.flashcardIds.filter((v): v is string => typeof v === "string") : [];
+    if (!flashcardIds.length || flashcardIds.some((cardId) => !ids.has(cardId))) errors.push(`study: pergunta ${i + 1} referencia flashcard inexistente`);
+    return [{
+      id, question: str(item.question, 500), options,
+      correctAnswer: correctAnswer === null ? null : Number(correctAnswer),
+      explanation: str(item.explanation, 600), topic: str(item.topic, 80),
+      difficulty: oneOf(["easy", "medium", "hard"] as const, item.difficulty, "easy") as StudyDifficulty,
+      flashcardIds,
+    }];
+  });
+  return { title: str(raw.title, 100, "Estudo"), description: str(raw.description, 500), flashcards, questions };
 }
 
 function cleanText(raw: Obj, key: string, max: number, fallback: string) {
@@ -241,10 +286,12 @@ export function validateCard(input: unknown): ValidationResult {
     }
   });
 
+  const study = input.study === undefined ? undefined : cleanStudy(input.study, errors);
+
   if (errors.length) return { ok: false, errors };
   return {
     ok: true,
-    value: { schemaVersion: CARD_SCHEMA_VERSION, format, theme, title: str(input.title, CARD_TITLE_MAX_LENGTH, "Meu card"), cover, ending, pages },
+    value: { schemaVersion: CARD_SCHEMA_VERSION, format, theme, title: str(input.title, CARD_TITLE_MAX_LENGTH, "Meu card"), cover, ending, pages, ...(study ? { study } : {}) },
   };
 }
 
