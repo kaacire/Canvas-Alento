@@ -36,7 +36,6 @@ const MESSAGES: Record<string, string> = {
   UNAUTHORIZED: "Entre na sua conta para continuar.",
   LOGIN_REQUIRED: "Entre na sua conta para abrir este card.",
   EXPERIENCE_NOT_FOUND: "Card não encontrado.",
-  FLASHCARD_NOT_FOUND: "Este flashcard não existe neste card.",
   CARD_INVALID: "O card tem algo fora das regras.",
   VALIDATION_ERROR: "Confira os campos preenchidos.",
   TEMPLATE_COMING_SOON: "Este modelo ainda não está disponível.",

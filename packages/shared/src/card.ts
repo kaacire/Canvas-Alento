@@ -1,5 +1,4 @@
 import type { ThemeKey } from "./themes";
-import type { StudyContent } from "./study";
 
 /**
  * Modelo do CARD: o documento que o editor produz e o player lê.
@@ -78,6 +77,34 @@ export const CARD_COLOR_LABELS: Record<CardColor, string> = {
   leaf: "Folha",
 };
 
+/** Cor livre opcional: hex de 6 dígitos (#RRGGBB). */
+export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+/** As 12 cores do Alento (painel Cores). */
+export const ALENTO_COLORS = [
+  { id: "paper", label: "papel", hex: "#F5EBDD" },
+  { id: "sand", label: "areia", hex: "#EBDDC9" },
+  { id: "rose", label: "rosa", hex: "#C9AFA0" },
+  { id: "brown", label: "marrom", hex: "#795C54" },
+  { id: "sage", label: "sálvia", hex: "#75816A" },
+  { id: "wine", label: "vinho", hex: "#843F4C" },
+  { id: "ink", label: "tinta", hex: "#4A362F" },
+  { id: "yellow", label: "amarelo", hex: "#E3B95F" },
+  { id: "white", label: "branco", hex: "#FFFDF7" },
+  { id: "pink", label: "rosada", hex: "#D3BBAD" },
+  { id: "mist", label: "névoa", hex: "#B9C0AE" },
+  { id: "night", label: "noite", hex: "#0A0F33" },
+] as const;
+
+/** Fontes do Alento para o texto (além dos papéis title/body/note do tema). */
+export const CARD_FONTS = ["Lora", "Caveat", "Inter"] as const;
+export type CardFont = (typeof CARD_FONTS)[number];
+export const CARD_FONT_FAMILY: Record<CardFont, string> = {
+  Lora: '"Lora", Georgia, serif',
+  Caveat: '"Caveat", "Segoe Print", cursive',
+  Inter: '"Inter", system-ui, sans-serif',
+};
+
 /** title = fonte do tema para títulos; body = fonte de leitura; note = anotação. */
 export const TEXT_ROLES = ["title", "body", "note"] as const;
 export type TextRole = (typeof TEXT_ROLES)[number];
@@ -109,6 +136,10 @@ export interface TextElement extends ElementBase {
   /** Tamanho da fonte em unidades da folha. */
   size: number;
   color: CardColor;
+  /** Cor livre (hex). Quando existe, vale no lugar de `color`. */
+  customColor?: string;
+  /** Fonte do Alento. Quando existe, vale no lugar da fonte do papel (`role`). */
+  font?: CardFont;
 }
 
 export interface IconElement extends ElementBase {
@@ -127,7 +158,40 @@ export interface ImageElement extends ElementBase {
 export const IMAGE_RATIO_MIN = 0.1;
 export const IMAGE_RATIO_MAX = 10;
 
-export type CardElement = TextElement | IconElement | ImageElement;
+/** Formas geométricas do painel Formas. */
+export const CARD_SHAPES = ["square", "triangle", "star", "diamond", "hexagon", "rectangle", "circle", "arrow"] as const;
+export type CardShape = (typeof CARD_SHAPES)[number];
+
+export const CARD_SHAPE_LABELS: Record<CardShape, string> = {
+  square: "Quadrado",
+  triangle: "Triângulo",
+  star: "Estrela",
+  diamond: "Losango",
+  hexagon: "Hexágono",
+  rectangle: "Retângulo",
+  circle: "Círculo",
+  arrow: "Seta",
+};
+
+/** Altura ÷ largura de cada forma. */
+export const CARD_SHAPE_RATIO: Record<CardShape, number> = {
+  square: 1, triangle: 0.9, star: 0.95, diamond: 1, hexagon: 0.87, rectangle: 0.6, circle: 1, arrow: 0.5,
+};
+
+/** Preenchimento de cada forma quando `fill` não foi escolhido (como nos mockups). */
+export const CARD_SHAPE_FILL: Record<CardShape, string> = {
+  square: "#C9AFA0", triangle: "#B9C0AE", star: "#E3B95F", diamond: "#D3BBAD",
+  hexagon: "#B9C0AE", rectangle: "#C9AFA0", circle: "#843F4C", arrow: "none",
+};
+
+export interface ShapeElement extends ElementBase {
+  type: "shape";
+  shape: CardShape;
+  /** Preenchimento livre (hex). Sem ele, vale CARD_SHAPE_FILL. A seta não tem preenchimento: só o traço. */
+  fill?: string;
+}
+
+export type CardElement = TextElement | IconElement | ImageElement | ShapeElement;
 
 /* ---------------------------------------------------------------- *
  * Mini-games
@@ -154,7 +218,7 @@ export const MINIGAME_CATALOG: readonly MinigameCatalogEntry[] = [
   { id: "maze", label: "Labirinto", description: "Achar o caminho até a porta.", icon: "gate", available: true },
   { id: "memory", label: "Jogo da memória", description: "Virar as cartas e achar os pares.", icon: "star", available: true },
   { id: "hangman", label: "Forca", description: "Descobrir a palavra secreta.", icon: "book", available: true },
-  { id: "puzzle", label: "Monte a lembrança", description: "Trocar as peças até formar o desenho.", icon: "flower", available: true },
+  { id: "puzzle", label: "Quebra-cabeça", description: "Trocar as peças até formar o desenho.", icon: "flower", available: true },
   { id: "garden", label: "Jardim", description: "Regar os vasinhos até florirem.", icon: "leaf", available: true },
   { id: "lock", label: "Fechadura", description: "Girar os discos e abrir o cadeado.", icon: "key", available: true },
   { id: "match-pairs", label: "Ligue os pares", description: "Ligar cada item ao seu par.", icon: "envelope", available: true },
@@ -341,8 +405,6 @@ export interface CardDocument {
   cover: CardCover;
   ending: CardEnding;
   pages: CardPage[];
-  /** Conteúdo opcional para estudo com flashcards e quiz. */
-  study?: StudyContent;
 }
 
 /** Forma do `Experience.content` guardado no banco. */

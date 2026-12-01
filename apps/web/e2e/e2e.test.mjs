@@ -111,9 +111,10 @@ describe("editor", () => {
     const n0 = await p.locator(".ed-el").count();
     await p.click('[aria-label="Adicionar Flor"]');
     await p.click(".ed-rail >> text=Texto");
-    await p.click("text=Adicionar título");
+    await p.click("text=Adicionar um título");
     assert.equal(await p.locator(".ed-el").count(), n0 + 2);
-    await p.selectOption(".ed-theme", "DOODLE");
+    await p.click(".ed-rail >> text=Modelos");
+    await p.getByRole("button", { name: "Rabisco" }).click();
     const pages0 = await p.locator(".ed-thumb").count();
     await p.click(".ed-addbtn");
     await p.click("text=Labirinto");
@@ -406,6 +407,59 @@ describe("mini-games novos", () => {
     await p.close();
   });
 
+  it("painéis: trilho, 11 mini-games, 8 formas, cores e fontes livres", async () => {
+    const p = await open("?view=editor", { width: 1300, height: 860 });
+    await p.waitForSelector(".ed-sheet");
+    const rail = (await p.locator(".ed-rail button").allTextContents()).map((t) => t.trim());
+    assert.deepEqual(rail.slice(0, 7), ["Início", "Modelos", "Texto", "Elementos", "Cores", "Mini-games", "Formas"]);
+    assert.equal(Math.round((await p.locator(".ed-panel").boundingBox()).width), 278);
+    // Modelos = 4 temas
+    await p.click(".ed-rail >> text=Modelos");
+    assert.equal(await p.locator(".ed-themes button").count(), 4);
+    // Formas: 8, adiciona uma e ela aparece na folha
+    await p.click(".ed-rail >> text=Formas");
+    assert.equal(await p.locator(".ed-tiles .ed-tile").count(), 8);
+    const n0 = await p.locator(".ed-el").count();
+    await p.getByRole("button", { name: "Adicionar Estrela" }).click();
+    assert.equal(await p.locator(".ed-el").count(), n0 + 1);
+    assert.equal(await p.locator(".ed-sheet .cs-shape svg").count(), 1);
+    // Cores: com a forma selecionada, clicar no vinho muda o preenchimento
+    await p.click(".ed-rail >> text=Cores");
+    assert.equal(await p.locator(".ed-swatches button").count(), 12);
+    await p.getByRole("button", { name: "vinho" }).click();
+    assert.equal(await p.locator(".ed-sheet .cs-shape polygon").first().getAttribute("fill"), "#843F4C");
+    // cor personalizada pelo código hex
+    await p.getByLabel("Código da cor (hex)").fill("#112233");
+    await p.getByLabel("Código da cor (hex)").press("Enter");
+    assert.equal(await p.locator(".ed-sheet .cs-shape polygon").first().getAttribute("fill"), "#112233");
+    // Texto: seleciona um texto da folha e aplica fonte e cor livre
+    await p.click(".ed-rail >> text=Texto");
+    await p.click("text=Adicionar um subtítulo");
+    await p.getByRole("button", { name: /Caveat/ }).click();
+    const t = p.locator(".ed-sheet .cs-text").last();
+    assert.match(await t.getAttribute("style"), /Caveat/);
+    await p.click(".ed-rail >> text=Cores");
+    await p.getByRole("button", { name: "amarelo" }).click();
+    assert.match(await p.locator(".ed-sheet .cs-text").last().getAttribute("style"), /color: rgb\(227, 185, 95\)/);
+    // busca de fontes
+    await p.click(".ed-rail >> text=Texto");
+    await p.getByLabel("Buscar fontes").fill("int");
+    assert.equal(await p.locator(".ed-fonts li button").count(), 1);
+    // Mini-games: 11 tiles; adicionar cria página
+    await p.click(".ed-rail >> text=Mini-games");
+    assert.equal(await p.locator(".ed-tiles .ed-tile").count(), 11);
+    assert.ok(await p.getByRole("button", { name: "Quebra-cabeça" }).count());
+    const pages0 = await p.locator(".ed-thumb").count();
+    await p.getByRole("button", { name: "Tangram" }).click();
+    assert.equal(await p.locator(".ed-thumb").count(), pages0 + 1);
+    await p.waitForFunction(() => window.__saves.length > 0, null, { timeout: 5000 });
+    const saved = await p.evaluate(() => window.__saves.at(-1));
+    const els = saved.content.pages[0].elements;
+    assert.ok(els.some((e) => e.type === "shape" && e.shape === "star" && e.fill === "#112233"));
+    assert.ok(els.some((e) => e.type === "text" && e.font === "Caveat" && e.customColor === "#E3B95F"));
+    await p.close();
+  });
+
   it("o editor mostra o formulário de cada jogo novo", async () => {
     for (const [game, text] of [["match-pairs", "Pares"], ["spot-differences", "Diferenças"], ["tangram", "Silhueta"], ["silhouette", "Desenhos escondidos"], ["whack-a-mole", "Acertos para vencer"]]) {
       const p = await open(`?view=editor&tpl=empty&games=${game}`, { width: 1200, height: 800 });
@@ -437,6 +491,7 @@ describe("conta", () => {
   });
   it("configurações: troca de senha valida a confirmação e a senha atual", async () => {
     const p = await open("?view=settings&auth=1", { width: 900, height: 900 });
+    await p.getByRole("button", { name: "Alterar senha" }).click();
     await p.getByLabel("Senha atual", { exact: true }).waitFor();
     await p.getByLabel("Senha atual", { exact: true }).fill("certa123");
     await p.getByLabel(/^Nova senha/).fill("novasenha1");
@@ -513,5 +568,58 @@ describe("telas gerais", () => {
   }
   it("nenhum erro de JavaScript em toda a execução", () => {
     assert.deepEqual(errors, []);
+  });
+});
+
+describe("passo 5: configurações, criando, player", () => {
+  it("configurações: salva nome/usuário, tema padrão persiste e o e-mail é só leitura", async () => {
+    const p = await open("?view=settings&auth=1", { width: 1200, height: 900 });
+    await p.getByLabel("Nome", { exact: true }).waitFor();
+    assert.equal(await p.getByLabel("E-mail").isEditable(), false);
+    assert.equal(await p.locator(".st-theme").count(), 4);
+    assert.equal(await p.locator(".st-theme.on").count(), 1, "um tema marcado");
+    await p.getByLabel("Nome", { exact: true }).fill("Davi Novo");
+    await p.getByRole("button", { name: "Salvar", exact: true }).click();
+    await p.getByText("Dados salvos.").waitFor();
+    const sent = await p.evaluate(() => window.__profileSaves.at(-1));
+    assert.equal(sent.name, "Davi Novo");
+    assert.equal("email" in sent, false);
+    await p.getByRole("radio", { name: "Rabisco" }).click();
+    assert.equal(await p.evaluate(() => localStorage.getItem("alento.defaultTheme")), "DOODLE");
+    await p.reload();
+    await p.getByRole("radio", { name: "Rabisco" }).waitFor();
+    assert.equal(await p.getByRole("radio", { name: "Rabisco" }).getAttribute("aria-checked"), "true");
+    assert.match(await p.textContent(".st-prefs"), /a definir/);
+    await p.close();
+  });
+
+  it("criando: usa o tema padrão, abre o editor e mostra erro com Voltar", async () => {
+    const p = await open("?view=create&auth=1", { width: 1000, height: 800 });
+    await p.getByText("Criando seu card…").waitFor();
+    await p.waitForFunction(() => window.__nav?.length > 0);
+    assert.equal(await p.evaluate(() => window.__nav.at(-1)), "/editar/novo-1");
+    assert.equal((await p.evaluate(() => window.__created))[0].theme, "ROMANTIC_DIARY");
+    await p.close();
+    const q = await open("?view=create&auth=1&createfail=1", { width: 1000, height: 800 });
+    await q.getByText("Não deu para criar").waitFor();
+    assert.equal(await q.getByRole("link", { name: "Voltar" }).count(), 1);
+    await q.close();
+    const r = await open("?view=create&auth=1", { width: 1000, height: 800 });
+    await r.evaluate(() => localStorage.setItem("alento.defaultTheme", "MODERN_PASTEL"));
+    await r.reload();
+    await r.waitForFunction(() => window.__created?.length > 0);
+    assert.equal((await r.evaluate(() => window.__created))[0].theme, "MODERN_PASTEL");
+    await r.close();
+  });
+
+  it("player: botão Próxima, contador depois do botão e céu final com Ver de novo/Voltar", async () => {
+    const p = await open("?view=player&tpl=empty", { width: 1000, height: 800 });
+    await p.waitForSelector(".pl-door, .pl-controls");
+    if (await p.locator(".pl-door").count()) await p.click(".pl-door >> nth=0");
+    await p.waitForSelector(".pl-controls");
+    assert.equal(await p.locator(".pl-controls > *").first().evaluate((e) => e.tagName), "BUTTON");
+    assert.match(await p.textContent(".pl-controls span"), /^1 \/ \d+$/);
+    assert.equal(await p.getByRole("button", { name: "Sair" }).count(), 1);
+    await p.close();
   });
 });

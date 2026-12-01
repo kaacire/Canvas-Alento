@@ -1,25 +1,66 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { THEMES, THEME_LABELS, type ThemeKey } from "@hope/shared";
+import { Rabisco } from "../components/Rabisco";
 import { api, friendlyError, setToken } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { getDefaultTheme, setDefaultTheme } from "../lib/defaultTheme";
 
 type Msg = { ok: boolean; text: string } | null;
 
-/** Configurações da conta: dados de acesso, troca de senha e exclusão da conta. */
+/** Degradês das amostras de tema (mesmas cores do mockup). */
+const SWATCH: Record<ThemeKey, string> = {
+  ROMANTIC_DIARY: "linear-gradient(90deg, #795C54, #75816A)",
+  MONOCHROME: "linear-gradient(90deg, #B8C4F0, #2B2F3B)",
+  DOODLE: "linear-gradient(90deg, #F5D88A, #795C54)",
+  MODERN_PASTEL: "linear-gradient(90deg, #D39BAE, #7C86DC)",
+};
+
+/** Configurações: Conta, Tema padrão e um espaço reservado para Preferências. */
 export function SettingsPage() {
-  const { user, logout } = useAuth();
+  const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
+  const [saveMsg, setSaveMsg] = useState<Msg>(null);
+  const [saving, setSaving] = useState(false);
+
+  const [pwOpen, setPwOpen] = useState(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
   const [pwMsg, setPwMsg] = useState<Msg>(null);
   const [pwBusy, setPwBusy] = useState(false);
+
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [delPass, setDelPass] = useState("");
   const [delMsg, setDelMsg] = useState<Msg>(null);
   const [delBusy, setDelBusy] = useState(false);
 
+  const [theme, setTheme] = useState<ThemeKey>(getDefaultTheme);
+
+  useEffect(() => {
+    if (!user) return;
+    setName(user.name);
+    setUsername(user.username ?? "");
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!user) return null;
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setSaveMsg(null);
+    try {
+      const r = await api<{ user: typeof user }>("/users/me", { method: "PATCH", body: { name, username } });
+      updateUser(r.user);
+      setSaveMsg({ ok: true, text: "Dados salvos." });
+    } catch (err) {
+      setSaveMsg({ ok: false, text: friendlyError(err) });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const changePassword = async (e: FormEvent) => {
     e.preventDefault();
@@ -55,46 +96,81 @@ export function SettingsPage() {
     }
   };
 
+  const pickTheme = (t: ThemeKey) => {
+    setTheme(t);
+    setDefaultTheme(t);
+  };
+
   return (
-    <section className="settings">
+    <section className="al-settings">
       <h1>Configurações</h1>
-
-      <div className="settings-block">
-        <h2>Conta</h2>
-        <p><strong>E-mail:</strong> {user.email}</p>
-        <p><strong>Plano:</strong> {user.plan === "PREMIUM" ? "Premium" : "Gratuito"} · <Link to="/planos">ver planos</Link></p>
-        <p><Link to="/app/perfil">Editar meu perfil</Link></p>
-      </div>
-
-      <form className="settings-block settings-form" onSubmit={changePassword}>
-        <h2>Trocar senha</h2>
-        <label>Senha atual<input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} required autoComplete="current-password" /></label>
-        <label>Nova senha<input type="password" value={next} onChange={(e) => setNext(e.target.value)} required minLength={8} maxLength={128} autoComplete="new-password" /><small>Mínimo de 8 caracteres.</small></label>
-        <label>Repita a nova senha<input type="password" value={again} onChange={(e) => setAgain(e.target.value)} required autoComplete="new-password" /></label>
-        {pwMsg && <p className={pwMsg.ok ? "form-ok" : "form-error"} role={pwMsg.ok ? "status" : "alert"}>{pwMsg.text}</p>}
-        <button className="btn" disabled={pwBusy}>{pwBusy ? "Alterando…" : "Alterar senha"}</button>
-      </form>
-
-      <div className="settings-block">
-        <h2>Sair</h2>
-        <button className="btn btn-ghost" onClick={() => { logout(); navigate("/", { replace: true }); }}>Sair da conta</button>
-      </div>
-
-      <div className="settings-block settings-danger">
-        <h2>Excluir conta</h2>
-        <p>Apaga seus cards, fotos, curtidas e favoritos. Não dá para desfazer.</p>
-        {!confirmDelete ? (
-          <button className="btn btn-danger" onClick={() => setConfirmDelete(true)}>Excluir minha conta…</button>
-        ) : (
-          <form className="settings-form" onSubmit={deleteAccount}>
-            <label>Digite sua senha para confirmar<input type="password" value={delPass} onChange={(e) => setDelPass(e.target.value)} required autoComplete="current-password" /></label>
-            {delMsg && <p className="form-error" role="alert">{delMsg.text}</p>}
-            <div className="settings-row">
-              <button className="btn btn-danger" disabled={delBusy}>{delBusy ? "Excluindo…" : "Excluir definitivamente"}</button>
-              <button type="button" className="btn btn-ghost" onClick={() => { setConfirmDelete(false); setDelPass(""); setDelMsg(null); }}>Cancelar</button>
+      <div className="st-grid">
+        <div className="st-card st-account">
+          <h2>Conta</h2>
+          <form onSubmit={save}>
+            <label>Nome<input value={name} maxLength={80} placeholder="Seu nome" onChange={(e) => setName(e.target.value)} required /></label>
+            <label>Nome de usuário<input value={username} maxLength={30} placeholder="usuario" onChange={(e) => setUsername(e.target.value.toLowerCase())} required autoCapitalize="none" /></label>
+            <label>E-mail<input type="email" value={user.email} placeholder="voce@email.com" readOnly aria-describedby="st-email-note" /></label>
+            <small id="st-email-note">O e-mail ainda não pode ser alterado por aqui.</small>
+            {saveMsg && <p className={saveMsg.ok ? "form-ok" : "form-error"} role={saveMsg.ok ? "status" : "alert"}>{saveMsg.text}</p>}
+            <div className="st-actions">
+              {!pwOpen && <button type="button" className="st-btn st-sand" onClick={() => setPwOpen(true)}>Alterar senha</button>}
+              <button className="st-btn st-wine" disabled={saving}>{saving ? "Salvando…" : "Salvar"}</button>
             </div>
           </form>
-        )}
+
+          {pwOpen && (
+            <form className="st-pw" onSubmit={changePassword}>
+              <label>Senha atual<input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} required autoComplete="current-password" /></label>
+              <label>Nova senha<input type="password" value={next} onChange={(e) => setNext(e.target.value)} required minLength={8} maxLength={128} autoComplete="new-password" /><small>Mínimo de 8 caracteres.</small></label>
+              <label>Repita a nova senha<input type="password" value={again} onChange={(e) => setAgain(e.target.value)} required autoComplete="new-password" /></label>
+              {pwMsg && <p className={pwMsg.ok ? "form-ok" : "form-error"} role={pwMsg.ok ? "status" : "alert"}>{pwMsg.text}</p>}
+              <div className="st-actions">
+                <button className="st-btn st-sand" disabled={pwBusy}>{pwBusy ? "Alterando…" : "Alterar senha"}</button>
+                <button type="button" className="st-btn st-line" onClick={() => { setPwOpen(false); setPwMsg(null); }}>Cancelar</button>
+              </div>
+            </form>
+          )}
+
+          <button type="button" className="st-btn st-line st-logout" onClick={() => { logout(); navigate("/", { replace: true }); }}>Sair da conta</button>
+
+          <div className="st-danger">
+            {!confirmDelete ? (
+              <button type="button" className="st-link" onClick={() => setConfirmDelete(true)}>Excluir minha conta…</button>
+            ) : (
+              <form onSubmit={deleteAccount}>
+                <p>Apaga seus cards, fotos, curtidas e favoritos. Não dá para desfazer.</p>
+                <label>Digite sua senha para confirmar<input type="password" value={delPass} onChange={(e) => setDelPass(e.target.value)} required autoComplete="current-password" /></label>
+                {delMsg && <p className="form-error" role="alert">{delMsg.text}</p>}
+                <div className="st-actions">
+                  <button className="st-btn st-wine" disabled={delBusy}>{delBusy ? "Excluindo…" : "Excluir definitivamente"}</button>
+                  <button type="button" className="st-btn st-line" onClick={() => { setConfirmDelete(false); setDelPass(""); setDelMsg(null); }}>Cancelar</button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+
+        <div className="st-right">
+          <div className="st-card">
+            <h2>Tema padrão</h2>
+            <div className="st-themes" role="radiogroup" aria-label="Tema padrão">
+              {THEMES.map((t) => (
+                <button key={t} type="button" role="radio" aria-checked={theme === t} className={`st-theme${theme === t ? " on" : ""}`} onClick={() => pickTheme(t)}>
+                  <span className="st-swatch" style={{ background: SWATCH[t] }} />
+                  <em>{THEME_LABELS[t]}</em>
+                </button>
+              ))}
+            </div>
+            <p className="st-note">Usado ao criar um card em branco.</p>
+          </div>
+
+          <div className="st-card st-prefs">
+            <h2>Preferências</h2>
+            <p><em>[ a definir — espaço reservado ]</em></p>
+            <Rabisco name="sol" size={96} className="st-sun" />
+          </div>
+        </div>
       </div>
     </section>
   );

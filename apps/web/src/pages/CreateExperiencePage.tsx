@@ -1,65 +1,42 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { CARD_TEMPLATES, CATEGORY_LABELS, type Category } from "@hope/shared";
-import { CardSheet } from "../components/card/CardSheet";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Rabisco } from "../components/Rabisco";
 import { api, friendlyError } from "../lib/api";
+import { getDefaultTheme } from "../lib/defaultTheme";
 
-const STUDY_CATEGORIES: Category[] = ["FLASHCARDS", "QUIZ"];
-
-/** Hub de criação: card em branco ou uma experiência de flashcards/quiz pronta para personalizar e estudar. */
+/** "Criando seu card…": cria um card em branco (no tema padrão) e abre o editor. */
 export function CreateExperiencePage() {
   const navigate = useNavigate();
-  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
-
-  const createBlank = async () => {
-    setBusy("blank"); setError("");
-    try {
-      const result = await api<{ experience: { id: string } }>("/experiences", { method: "POST", body: {} });
-      navigate(`/editar/${result.experience.id}`);
-    } catch (e) { setError(friendlyError(e)); setBusy(null); }
-  };
-
-  const createStudy = async (templateId: string) => {
-    setBusy(templateId); setError("");
-    try {
-      const result = await api<{ experience: { id: string } }>(`/templates/${templateId}/use`, { method: "POST" });
-      navigate(`/app/criar/estudar/${result.experience.id}`);
-    } catch (e) { setError(friendlyError(e)); setBusy(null); }
-  };
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    api<{ experience: { id: string } }>("/experiences", { method: "POST", body: { theme: getDefaultTheme() } })
+      .then((r) => navigate(`/editar/${r.experience.id}`, { replace: true }))
+      .catch((e) => setError(friendlyError(e)));
+  }, [navigate]);
 
   return (
-    <section className="create-hub">
-      <header>
-        <h1>Criar</h1>
-        <p>Comece com um card em branco ou escolha um conjunto pronto de flashcards e quiz.</p>
-      </header>
-      {error && <p className="form-error" role="alert">{error}</p>}
-      <button className="btn create-blank" disabled={busy !== null} onClick={() => void createBlank()}>
-        {busy === "blank" ? "Criando card…" : "+ Criar card em branco"}
-      </button>
-
-      {STUDY_CATEGORIES.map((category) => {
-        const items = CARD_TEMPLATES.filter((template) => template.category === category && template.status === "available");
-        return <section key={category} className="create-study-group">
-          <h2>{CATEGORY_LABELS[category]}</h2>
-          <div className="tg-row">
-            {items.map((template) => {
-              const card = template.build();
-              const firstPage = card.pages[0];
-              return <article className="tg-card create-study-card" key={template.id}>
-                <div className="tg-thumb"><CardSheet theme={card.theme} elements={firstPage?.kind === "content" ? firstPage.elements : []} /></div>
-                <h3>{template.title}</h3>
-                <p>{template.description}</p>
-                <small>{card.study?.flashcards.length ?? 0} flashcards · {card.study?.questions.length ?? 0} perguntas</small>
-                <button className="btn" disabled={busy !== null} onClick={() => void createStudy(template.id)}>
-                  {busy === template.id ? "Preparando…" : "Preencher e visualizar"}
-                </button>
-              </article>;
-            })}
-          </div>
-        </section>;
-      })}
+    <section className="al-creating" aria-live="polite">
+      <Rabisco name="capim" size={170} className="al-deco" style={{ right: "12%", bottom: "8%" }} />
+      <div className="cr-stage">
+        <Rabisco name="borboleta" size={130} className="cr-big-butterfly" />
+        <div className="cr-sheet"><Rabisco name="flor" size={64} /></div>
+      </div>
+      {error ? (
+        <>
+          <h1>Não deu para criar</h1>
+          <p className="form-error" role="alert">{error}</p>
+        </>
+      ) : (
+        <>
+          <h1>Criando seu card…</h1>
+          <p className="cr-sub">Abrindo o editor em instantes.</p>
+          <div className="cr-dots" aria-hidden="true"><i /><i /><i /></div>
+        </>
+      )}
+      <Link className="cr-back" to="/app">Voltar</Link>
     </section>
   );
 }

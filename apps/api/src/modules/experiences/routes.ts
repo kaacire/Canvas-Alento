@@ -1,7 +1,6 @@
 import { Router } from "express";
-import { z } from "zod";
 import { createEmptyCard } from "@hope/shared";
-import { asyncHandler, HttpError } from "../../lib/http";
+import { asyncHandler } from "../../lib/http";
 import { prisma } from "../../lib/prisma";
 import { requireAuth } from "../../middlewares/auth";
 import { purgeOrphans } from "../media/orphans";
@@ -12,43 +11,6 @@ import { createExperienceSchema, listQuerySchema, themeSchema, updateExperienceS
 /** Biblioteca pessoal de cards, tema e visibilidade. Tudo exige login e só mostra o que é do usuário. */
 export const router = Router();
 router.use(requireAuth);
-
-const studyStateSchema = z.enum(["errei", "revisar", "acertei"]);
-const studyIds = (content: unknown) => {
-  const card = parseCard(content);
-  return new Set(card.study?.flashcards.map((item) => item.id) ?? []);
-};
-
-router.get(
-  "/:id/study-progress",
-  asyncHandler(async (req, res) => {
-    const row = await findOwned(String(req.params.id), req.user!.id);
-    if (!row || !parseCard(row.content).study) throw new HttpError(404, "STUDY_CONTENT_NOT_FOUND", "Este card não tem conteúdo de estudo");
-    const records = await prisma.flashcardProgress.findMany({
-      where: { experienceId: row.id, userId: req.user!.id },
-      select: { cardId: true, state: true, updatedAt: true },
-    });
-    res.json({ progress: Object.fromEntries(records.map((record) => [record.cardId, { state: record.state, updatedAt: record.updatedAt }])) });
-  }),
-);
-
-router.put(
-  "/:id/study-progress/:cardId",
-  asyncHandler(async (req, res) => {
-    const row = await findOwned(String(req.params.id), req.user!.id);
-    const cardId = z.string().min(1).max(40).parse(req.params.cardId);
-    const { state } = z.object({ state: studyStateSchema }).parse(req.body);
-    if (!studyIds(row.content).has(cardId)) throw new HttpError(404, "FLASHCARD_NOT_FOUND", "Este flashcard não existe neste card");
-    const where = { experienceId_userId_cardId: { experienceId: row.id, userId: req.user!.id, cardId } };
-    const saved = await prisma.flashcardProgress.upsert({
-      where,
-      update: { state },
-      create: { experienceId: row.id, userId: req.user!.id, cardId, state },
-      select: { cardId: true, state: true, updatedAt: true },
-    });
-    res.json({ progress: saved });
-  }),
-);
 
 /**
  * A Biblioteca: resumo de cada card + miniatura da primeira página (o conteúdo inteiro não sai daqui).

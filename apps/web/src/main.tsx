@@ -14,6 +14,8 @@ import "./styles/shell.css";
 import "./styles/pages.css";
 import "./styles/step2.css";
 import "./styles/step3.css";
+import "./styles/step4.css";
+import "./styles/step5.css";
 import { AuthProvider } from "./lib/auth";
 import { applyTheme } from "./lib/theme";
 

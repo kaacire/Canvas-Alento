@@ -6,6 +6,7 @@ import {
   hangmanWon, hashSeed, initialProgress, isPuzzleSolved, mazeSolvable, movePage, playOrder, redo, removePage,
   restoreProgress, shufflePuzzle, undo, updateElement, validateCard, breakCoalescing, checkLock, spinDigit,
   MINIGAME_CATALOG, CARD_MINIGAMES, TANGRAM_SHAPES, tangramBoard, solveTangram, rotateTimes, normalizeCells, canPlace,
+  createShapeElement, duplicateElement, CARD_SHAPES, CARD_SHAPE_RATIO, CARD_FONTS, ALENTO_COLORS,
   buildMatchBoard, buildSpotScene, buildSilhouetteRounds, nextWhackHole, WHACK_HOLES,
   type CardDocument, type ContentPage,
 } from "../src/index";
@@ -306,5 +307,65 @@ describe("mini-games novos", () => {
       const c = (s.value.pages[0] as any).config;
       assert.deepEqual([c.cols, c.rows, c.differences, c.variant], [4, 3, 5, 0]);
     }
+  });
+});
+
+describe("forma, cor livre e fonte (opcionais)", () => {
+  const withEl = (el: object) => {
+    const d = createEmptyCard();
+    (d.pages[0] as ContentPage).elements = [el as never];
+    return d;
+  };
+  it("as 8 formas são criadas, válidas e com altura própria", () => {
+    assert.equal(CARD_SHAPES.length, 8);
+    for (const shape of CARD_SHAPES) {
+      const el = createShapeElement(shape);
+      assert.equal(el.type, "shape");
+      assert.ok(CARD_SHAPE_RATIO[shape] > 0);
+      assert.ok(validateCard(withEl(el)).ok, shape);
+    }
+  });
+  it("forma desconhecida é recusada; fill inválido é descartado", () => {
+    assert.equal(validateCard(withEl({ ...createShapeElement("star"), shape: "pentagono" })).ok, false);
+    const r = validateCard(withEl({ ...createShapeElement("star"), fill: "vermelho" }));
+    assert.ok(r.ok);
+    assert.equal("fill" in (r.ok ? (r.value.pages[0] as ContentPage).elements[0] : {}), false);
+    const ok = validateCard(withEl({ ...createShapeElement("circle"), fill: "#843f4c" }));
+    assert.ok(ok.ok && (((ok.value.pages[0] as ContentPage).elements[0]) as { fill?: string }).fill === "#843F4C");
+  });
+  it("texto aceita cor livre e fonte; valores ruins são descartados sem invalidar o card", () => {
+    const good = validateCard(withEl(createTextElement({ customColor: "#e3b95f", font: "Caveat" })));
+    assert.ok(good.ok);
+    const t = good.ok ? ((good.value.pages[0] as ContentPage).elements[0] as { customColor?: string; font?: string }) : {};
+    assert.equal(t.customColor, "#E3B95F");
+    assert.equal(t.font, "Caveat");
+    const bad = validateCard(withEl({ ...createTextElement(), customColor: "azul", font: "Comic Sans" }));
+    assert.ok(bad.ok);
+    const b = bad.ok ? ((bad.value.pages[0] as ContentPage).elements[0] as object) : {};
+    assert.equal("customColor" in b, false);
+    assert.equal("font" in b, false);
+  });
+  it("card antigo (sem os campos novos) continua válido e a versão do esquema não mudou", () => {
+    const old = createEmptyCard();
+    const r = validateCard(old);
+    assert.ok(r.ok);
+    assert.equal(old.schemaVersion, 1);
+  });
+  it("updateElement muda cor e fonte do texto; duplicar forma gera id novo", () => {
+    let d = createEmptyCard();
+    const pid = d.pages[0].id;
+    const sh = createShapeElement("hexagon");
+    d = addElement(d, pid, sh);
+    const dup = duplicateElement(d, pid, sh.id);
+    assert.ok(dup.newId && dup.newId !== sh.id && dup.newId.startsWith("s"));
+    const tx = (d.pages[0] as ContentPage).elements.find((e) => e.type === "text")!;
+    const d2 = updateElement(d, pid, tx.id, { customColor: "#843F4C", font: "Inter" } as never);
+    const t2 = (d2.pages[0] as ContentPage).elements.find((e) => e.id === tx.id) as { customColor?: string; font?: string };
+    assert.deepEqual([t2.customColor, t2.font], ["#843F4C", "Inter"]);
+  });
+  it("catálogo de cores do Alento: 12 cores hex únicas; 3 fontes", () => {
+    assert.equal(ALENTO_COLORS.length, 12);
+    assert.equal(new Set(ALENTO_COLORS.map((c) => c.hex)).size, 12);
+    assert.deepEqual([...CARD_FONTS], ["Lora", "Caveat", "Inter"]);
   });
 });

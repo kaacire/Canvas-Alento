@@ -97,7 +97,6 @@ export function LibraryPage() {
               {menu === it.id && (
                 <div className="lib-menu lib-actions">
                   <Link to={`/editar/${it.id}`}>Editar</Link>
-                  {(it.category === "FLASHCARDS" || it.category === "QUIZ") && <Link to={`/app/criar/estudar/${it.id}`}>Continuar estudo</Link>}
                   {it.slug && it.visibility !== "PRIVATE" && <Link to={`/e/${it.slug}`}>Abrir</Link>}
                   <button onClick={() => remove(it)}>Excluir</button>
                 </div>

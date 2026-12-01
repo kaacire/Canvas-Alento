@@ -8,7 +8,6 @@ import {
 } from "./cardOps";
 import type { ThemeKey } from "./themes";
 import type { Category } from "./categories";
-import { createStudyTemplateCard, STUDY_TEMPLATE_SETS } from "./studyTemplates";
 
 /**
  * Modelos prontos exibidos na página inicial e em "Modelos".
@@ -136,15 +135,24 @@ export const CARD_TEMPLATES: readonly CardTemplateInfo[] = [
         createContentPage([title("Aberto", 110), body("O código era a nossa data.", 220)]),
       ]),
   },
-  ...STUDY_TEMPLATE_SETS.map((template) => ({
-    id: template.id,
-    title: template.title,
-    description: template.description,
-    category: template.category,
-    theme: template.theme,
-    status: "available" as const,
-    build: () => createStudyTemplateCard(template),
-  })),
+  {
+    id: "quiz-nos",
+    title: "Quiz do casal",
+    description: "Perguntas sobre vocês dois.",
+    category: "QUIZ",
+    theme: "MODERN_PASTEL",
+    status: "soon",
+    build: () => loveLetter("MODERN_PASTEL", "Quiz do casal", "star")(),
+  },
+  {
+    id: "flashcards-memorias",
+    title: "Cartas de memórias",
+    description: "Vire cada carta e relembre um momento.",
+    category: "FLASHCARDS",
+    theme: "ROMANTIC_DIARY",
+    status: "soon",
+    build: () => loveLetter("ROMANTIC_DIARY", "Cartas de memórias", "book")(),
+  },
 ];
 
 export const getCardTemplate = (id: string) => CARD_TEMPLATES.find((t) => t.id === id);

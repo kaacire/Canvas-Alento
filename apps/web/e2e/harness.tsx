@@ -12,6 +12,7 @@ import { CreatorPage } from "../src/pages/CreatorPage";
 import { PlansPage } from "../src/pages/PlansPage";
 import { ProfilePage } from "../src/pages/ProfilePage";
 import { SettingsPage } from "../src/pages/SettingsPage";
+import { CreateExperiencePage } from "../src/pages/CreateExperiencePage";
 import { LoginPage } from "../src/pages/LoginPage";
 import { RegisterPage } from "../src/pages/RegisterPage";
 import "../src/styles/base.css";
@@ -26,6 +27,8 @@ import "../src/styles/shell.css";
 import "../src/styles/pages.css";
 import "../src/styles/step2.css";
 import "../src/styles/step3.css";
+import "../src/styles/step4.css";
+import "../src/styles/step5.css";
 import { AppShell } from "../src/layouts/AppShell";
 
 const q = new URLSearchParams(location.search);
@@ -57,6 +60,7 @@ const feedItem = (n: number) => ({
 const creator = { id: "u1", username: "ana", name: "Ana", bio: "Faço cartinhas", followers: 4, following: 1, publishedExperiences: 3, viewerFollows: false };
 w.__saves = [];
 w.__profileSaves = [];
+w.__created = [];
 const me: Record<string, unknown> = { id: "me", name: "Davi Teste", email: "d@x.com", username: "davi", bio: null, avatarUrl: null, plan: "FREE" };
 w.__media = [{ id: "7a1b2c3d-0000-4000-8000-000000000009", name: "antiga.jpg", mimeType: "image/jpeg", sizeBytes: 900, createdAt: new Date().toISOString(), usedIn: 1 }];
 const realFetch = window.fetch;
@@ -110,6 +114,12 @@ window.fetch = (async (url: string, init?: RequestInit) => {
     return json({ experience: {} });
   }
   if (u.includes("/experiences/")) return json({ experience: { id: "x", slug: null, visibility: "PRIVATE", accessMode: "OPEN", content: card } });
+  if (u.split("?")[0].endsWith("/experiences") && init?.method === "POST") {
+    w.__created.push(JSON.parse(String(init.body ?? "{}")));
+    if (q.get("hold")) return new Promise<Response>(() => {});
+    if (q.get("createfail")) return json({ error: "INTERNAL", message: "Falhou" }, 500);
+    return json({ experience: { id: "novo-1" } }, 201);
+  }
   if (u.split("?")[0].endsWith("/experiences")) {
     const day = 86400000;
     const mk = (id: string, title: string, theme: string, vis: string, ago: number, opened?: number) => ({
@@ -125,7 +135,7 @@ window.fetch = (async (url: string, init?: RequestInit) => {
   return realFetch(url as never, init);
 }) as typeof fetch;
 
-const View = { editor: EditorPage, player: PlayPage, minigames: MinigamesPage, gallery: GalleryPage, library: LibraryPage, feed: FeedPage, creator: CreatorPage, plans: PlansPage, profile: ProfilePage, settings: SettingsPage, login: LoginPage, register: RegisterPage }[view as "editor"];
+const View = { editor: EditorPage, player: PlayPage, minigames: MinigamesPage, gallery: GalleryPage, library: LibraryPage, feed: FeedPage, creator: CreatorPage, plans: PlansPage, profile: ProfilePage, settings: SettingsPage, create: CreateExperiencePage, login: LoginPage, register: RegisterPage }[view as "editor"];
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <AuthProvider>
     {q.get("shell") ? <AppShell><View /></AppShell> : <View />}

@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
-import { CARD_FORMATS, type CardElement, type CardFormat, type ThemeKey, THEME_CSS_KEY } from "@hope/shared";
+import { CARD_FONT_FAMILY, CARD_FORMATS, CARD_SHAPE_RATIO, type CardElement, type CardFormat, type ThemeKey, THEME_CSS_KEY } from "@hope/shared";
 import { CardIconArt } from "./CardIcon";
+import { ShapeArt } from "./ShapeArt";
 import { mediaUrl } from "../../lib/api";
 
 /**
@@ -8,6 +9,14 @@ import { mediaUrl } from "../../lib/api";
  * (1cqw = 1% da largura da folha), então fica idêntico em qualquer tamanho:
  * o que se vê no editor é o que o participante vê.
  */
+
+/** largura ÷ altura do elemento (texto: automática) */
+function aspectOf(el: CardElement): string | undefined {
+  if (el.type === "icon") return "1 / 1";
+  if (el.type === "image") return `1 / ${el.ratio}`;
+  if (el.type === "shape") return `1 / ${CARD_SHAPE_RATIO[el.shape]}`;
+  return undefined;
+}
 
 export function elementStyle(el: CardElement, format: CardFormat): CSSProperties {
   const { width, height } = CARD_FORMATS[format];
@@ -17,18 +26,25 @@ export function elementStyle(el: CardElement, format: CardFormat): CSSProperties
     top: `${(el.y / height) * 100}%`,
     width: `${(el.w / width) * 100}%`,
     transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
-    aspectRatio: el.type === "icon" ? "1 / 1" : el.type === "image" ? `1 / ${el.ratio}` : undefined,
+    aspectRatio: aspectOf(el),
   };
 }
 
 /** `bare`: sem posicionamento próprio (o editor coloca dentro de um invólucro posicionado). */
 export function ElementView({ el, format, bare = false }: { el: CardElement; format: CardFormat; bare?: boolean }) {
   const { width } = CARD_FORMATS[format];
-  const pos = (): CSSProperties => (bare ? { width: "100%", aspectRatio: el.type === "image" ? `1 / ${el.ratio}` : undefined } : elementStyle(el, format));
+  const pos = (): CSSProperties => (bare ? { width: "100%", aspectRatio: aspectOf(el) } : elementStyle(el, format));
   if (el.type === "icon") {
     return (
       <div className={`cs-el cs-icon${bare ? " bare" : ""}`} style={pos()}>
         <CardIconArt icon={el.icon} />
+      </div>
+    );
+  }
+  if (el.type === "shape") {
+    return (
+      <div className={`cs-el cs-shape${bare ? " bare" : ""}`} style={pos()}>
+        <ShapeArt shape={el.shape} fill={el.fill} />
       </div>
     );
   }
@@ -42,7 +58,13 @@ export function ElementView({ el, format, bare = false }: { el: CardElement; for
   return (
     <div
       className={`cs-el cs-text${bare ? " bare" : ""} cs-role-${el.role} cs-color-${el.color}`}
-      style={{ ...pos(), fontSize: `${(el.size / width) * 100}cqw`, textAlign: el.align }}
+      style={{
+        ...pos(),
+        fontSize: `${(el.size / width) * 100}cqw`,
+        textAlign: el.align,
+        ...(el.customColor ? { color: el.customColor } : {}),
+        ...(el.font ? { fontFamily: CARD_FONT_FAMILY[el.font] } : {}),
+      }}
     >
       {el.text}
     </div>

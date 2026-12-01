@@ -60,7 +60,7 @@ function PathBackground({ doc, step, total }: { doc: CardDocument; step: number;
   );
 }
 
-export function CardPlayer({ doc, storageKey, onExit, skipCover = false }: { doc: CardDocument; storageKey?: string; onExit?: () => void; skipCover?: boolean }) {
+export function CardPlayer({ doc, storageKey, onExit }: { doc: CardDocument; storageKey?: string; onExit?: () => void }) {
   const [progress, setProgress] = useState(() => load(doc, storageKey));
   const [solved, setSolved] = useState<Set<string>>(new Set());
   const [turning, setTurning] = useState(false);
@@ -74,7 +74,7 @@ export function CardPlayer({ doc, storageKey, onExit, skipCover = false }: { doc
     }
   }, [progress, storageKey]);
 
-  const needsDoor = !skipCover && doc.cover.enabled && progress.doorIndex === null;
+  const needsDoor = doc.cover.enabled && progress.doorIndex === null;
   const order = useMemo(() => playOrder(doc, progress.doorIndex ?? 0), [doc, progress.doorIndex]);
   const page = doc.pages[order[progress.step]];
   const nextPage = doc.pages[order[progress.step + 1]];
@@ -158,10 +158,10 @@ export function CardPlayer({ doc, storageKey, onExit, skipCover = false }: { doc
           </div>
         </div>
         <div className="pl-controls">
-          <span>{progress.step + 1} / {order.length}</span>
           <button className="pl-next" onClick={next} disabled={blocked || turning}>
-            {blocked ? "Resolva para continuar" : isLast ? "Terminar" : "Virar página"}
+            {blocked ? "Resolva para continuar" : isLast ? "Terminar" : "Próxima"}
           </button>
+          <span>{progress.step + 1} / {order.length}</span>
         </div>
       </div>
       {onExit && <button className="pl-exit" onClick={onExit}>Sair</button>}

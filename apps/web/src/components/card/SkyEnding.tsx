@@ -11,7 +11,9 @@ export function SkyEnding({ title, sky = true }: { title: string; sky?: boolean 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const rng = createRng(hashSeed(title));
-    const stars = Array.from({ length: 140 }, () => ({ x: rng(), y: rng(), r: 0.5 + rng() * 1.5, ph: rng() * 6.28, sp: 0.5 + rng() * 1.5 }));
+    // Cores do mockup: estrelas azuladas, brancas e douradas.
+    const COLORS = ["#C4D4FF", "#ECF1FF", "#FFD682"];
+    const stars = Array.from({ length: 160 }, () => ({ x: rng(), y: rng(), r: 0.5 + rng() * 1.4, ph: rng() * 6.28, sp: 0.5 + rng() * 1.5, c: COLORS[Math.floor(rng() * COLORS.length)] }));
     let shoot: { x: number; y: number; life: number } | null = null;
     let raf = 0;
     const resize = () => {
@@ -27,13 +29,14 @@ export function SkyEnding({ title, sky = true }: { title: string; sky?: boolean 
       const t = (now - t0) / 1000;
       const w = canvas.clientWidth, h = canvas.clientHeight;
       const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, "#0b1030");
-      g.addColorStop(1, "#2a1b3d");
+      g.addColorStop(0, "#04061A");
+      g.addColorStop(0.55, "#0A1033");
+      g.addColorStop(1, "#151A4F");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
       for (const s of stars) {
         ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(t * s.sp + s.ph));
-        ctx.fillStyle = "#fff6d8";
+        ctx.fillStyle = s.c;
         ctx.beginPath();
         ctx.arc(s.x * w, s.y * h, s.r, 0, 6.283);
         ctx.fill();

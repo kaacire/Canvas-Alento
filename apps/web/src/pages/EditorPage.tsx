@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
-  CARD_ICONS,
-  CARD_ICON_LABELS,
-  THEMES,
-  THEME_LABELS,
+  CARD_MAX_PAGES,
   addElement,
   addPage,
   breakCoalescing,
@@ -16,6 +13,7 @@ import {
   createIconElement,
   createImageElement,
   createMinigamePage,
+  createShapeElement,
   createTextElement,
   duplicateElement,
   duplicatePage,
@@ -33,14 +31,14 @@ import {
   updateEnding,
   updateMinigameConfig,
   type AccessMode,
+  type CardFont,
   type CardDocument,
   type CardElement,
   type History,
   type ThemeKey,
   type Visibility,
 } from "@hope/shared";
-import { CardIconArt } from "../components/card/CardIcon";
-import { IconCollapse, IconExpand, IconFolder, IconGamepad, IconHome, IconPalette, IconPhoto, IconCards, IconSearch, IconShapes, IconText, IconUndo, IconRedo } from "../components/Icons";
+import { IconCollapse, IconExpand, IconFolder, IconGamepad, IconHome, IconPalette, IconPhoto, IconCards, IconShapes, IconText, IconUndo, IconRedo } from "../components/Icons";
 import { CardPlayer } from "../components/card/CardPlayer";
 import { MinigameView } from "../components/card/Minigames";
 import { CardSheet } from "../components/card/CardSheet";
@@ -50,11 +48,12 @@ import { Inspector } from "../components/editor/Inspector";
 import { MinigameForm } from "../components/editor/MinigameForm";
 import { PageStrip } from "../components/editor/PageStrip";
 import { PhotosPanel } from "../components/editor/PhotosPanel";
+import { ColorsPanel, ElementsPanel, MinigamesPanel, ShapesPanel, TextPanel, ThemesPanel, type TextStyleKind } from "../components/editor/ToolPanels";
 import { friendlyError, api } from "../lib/api";
 
 interface Meta { id: string; slug: string | null; visibility: Visibility; accessMode: AccessMode }
 type Save = "idle" | "saving" | "saved" | "error";
-type Panel = "text" | "elements" | "photos" | null;
+type Panel = "themes" | "text" | "elements" | "colors" | "minigames" | "shapes" | "photos" | null;
 type Dialog = "settings" | "share" | "preview" | null;
 
 export function EditorPage() {
@@ -66,8 +65,7 @@ export function EditorPage() {
   const [pageId, setPageId] = useState("");
   const [selId, setSelId] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>("elements");
-  const [menuToken, setMenuToken] = useState(0);
-  const [search, setSearch] = useState("");
+  const [newFont, setNewFont] = useState<CardFont | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [save, setSave] = useState<Save>("idle");
   const [shareBusy, setShareBusy] = useState(false);
@@ -144,10 +142,14 @@ export function EditorPage() {
   if (loadError) return <section className="center-msg"><h1>Não deu para abrir o editor</h1><p>{loadError}</p><Link to="/app">Voltar</Link></section>;
   if (!hist || !doc || !page || !meta) return <section className="center-msg"><p>Carregando o editor…</p></section>;
 
-  const addText = (role: "title" | "body" | "note") =>
+  const addText = (kind: TextStyleKind) => {
+    const font = newFont ? { font: newFont } : {};
     addNew(createTextElement(
-      role === "title" ? { role, size: 34, text: "Título", y: 70, color: "accent" } : role === "note" ? { role, size: 18, text: "Anotação", y: 300 } : { role, text: "Escreva aqui", y: 200 },
+      kind === "title" ? { role: "title", size: 34, text: "Título", y: 70, color: "accent", ...font }
+        : kind === "subtitle" ? { role: "title", size: 22, text: "Subtítulo", y: 130, ...font }
+        : { role: "body", text: "Escreva aqui", y: 200, ...font },
     ));
+  };
   function addNew(el: CardElement) {
     if (page?.kind !== "content") return;
     apply((d) => addElement(d, page.id, el));
@@ -185,6 +187,20 @@ export function EditorPage() {
     }
   };
 
+  const selectedText = selected?.type === "text" ? selected : undefined;
+  const colorTarget = selected?.type === "text" ? { kind: "text" as const, id: selected.id, hex: selected.customColor } : selected?.type === "shape" ? { kind: "shape" as const, id: selected.id, hex: selected.fill } : null;
+  const pickColor = (hex: string, key: string) => {
+    if (!selected) return;
+    if (selected.type === "text") apply((d) => updateElement(d, page.id, selected.id, { customColor: hex }), key);
+    else if (selected.type === "shape") apply((d) => updateElement(d, page.id, selected.id, { fill: hex }), key);
+  };
+  const pickFont = (f: CardFont) => {
+    setNewFont(f);
+    if (selectedText) apply((d) => updateElement(d, page.id, selectedText.id, { font: f }));
+  };
+  const open = (p: Exclude<Panel, null>) => setPanel(panel === p ? null : p);
+  const full = doc.pages.length >= CARD_MAX_PAGES;
+
   const statusText = { idle: "", saving: "Salvando…", saved: "Salvo", error: "Erro ao salvar" }[save];
 
   return (
@@ -199,9 +215,6 @@ export function EditorPage() {
           <button onClick={() => setHist((h) => (h ? redo(h) : h))} disabled={!canRedo(hist)} aria-label="Refazer"><IconRedo size={26} /></button>
         </div>
         <input className="ed-title" value={doc.title} maxLength={80} placeholder="projeto sem nome" aria-label="Nome do card" onChange={(e) => apply((d) => setTitle(d, e.target.value), "title")} onBlur={endGesture} />
-        <select className="ed-theme" value={doc.theme} aria-label="Tema" onChange={(e) => apply((d) => setTheme(d, e.target.value as ThemeKey))}>
-          {THEMES.map((t) => <option key={t} value={t}>{THEME_LABELS[t]}</option>)}
-        </select>
         <span className={`ed-status ${save}`} role="status">{statusText}</span>
         <button onClick={() => setDialog("preview")}>Pré-visualizar</button>
         <button className="ed-post" onClick={() => { setShareError(""); setDialog("share"); }}>Postar</button>
@@ -210,41 +223,27 @@ export function EditorPage() {
       <div className="ed-body">
         <nav className="ed-rail" aria-label="Ferramentas">
           <button onClick={() => navigate("/app")}><IconHome size={34} />Início</button>
-          <button onClick={() => navigate("/app/modelos")}><IconFolder size={34} />Modelos</button>
-          <button className={panel === "text" ? "on" : ""} onClick={() => setPanel(panel === "text" ? null : "text")}><IconText size={34} />Texto</button>
-          <button className={panel === "elements" ? "on" : ""} onClick={() => setPanel(panel === "elements" ? null : "elements")}><IconCards size={34} />Elementos</button>
-          <button disabled title="Em breve" aria-disabled="true"><IconPalette size={34} />Cores<em className="ed-soon">em breve</em></button>
-          <button onClick={() => setMenuToken((n) => n + 1)}><IconGamepad size={34} />Mini-games</button>
-          <button disabled title="Em breve" aria-disabled="true"><IconShapes size={34} />Formas<em className="ed-soon">em breve</em></button>
-          <button className={panel === "photos" ? "on" : ""} onClick={() => setPanel(panel === "photos" ? null : "photos")}><IconPhoto size={34} />Fotos</button>
+          <button className={panel === "themes" ? "on" : ""} aria-pressed={panel === "themes"} onClick={() => open("themes")}><IconFolder size={34} />Modelos</button>
+          <button className={panel === "text" ? "on" : ""} aria-pressed={panel === "text"} onClick={() => open("text")}><IconText size={34} />Texto</button>
+          <button className={panel === "elements" ? "on" : ""} aria-pressed={panel === "elements"} onClick={() => open("elements")}><IconCards size={34} />Elementos</button>
+          <button className={panel === "colors" ? "on" : ""} aria-pressed={panel === "colors"} onClick={() => open("colors")}><IconPalette size={34} />Cores</button>
+          <button className={panel === "minigames" ? "on" : ""} aria-pressed={panel === "minigames"} onClick={() => open("minigames")}><IconGamepad size={34} />Mini-games</button>
+          <button className={panel === "shapes" ? "on" : ""} aria-pressed={panel === "shapes"} onClick={() => open("shapes")}><IconShapes size={34} />Formas</button>
+          <button className={panel === "photos" ? "on" : ""} aria-pressed={panel === "photos"} onClick={() => open("photos")}><IconPhoto size={34} />Fotos</button>
         </nav>
 
         {panel && (
-          <aside className="ed-panel">
-            {panel === "elements" && (
-              <label className="ed-search">
-                <IconSearch size={20} />
-                <input type="search" value={search} placeholder="Buscar elementos" aria-label="Buscar elementos" onChange={(e) => setSearch(e.target.value)} />
-              </label>
-            )}
-            {panel === "photos" ? (
+          <aside className="ed-panel" aria-label="Painel de ferramentas">
+            {panel === "themes" && <ThemesPanel theme={doc.theme} onPick={(t) => apply((d) => setTheme(d, t))} />}
+            {panel === "text" && <TextPanel disabled={page.kind !== "content"} activeFont={selectedText?.font ?? newFont} onAdd={addText} onFont={pickFont} />}
+            {panel === "elements" && <ElementsPanel disabled={page.kind !== "content"} onAdd={(i) => addNew(createIconElement(i))} />}
+            {panel === "colors" && <ColorsPanel target={colorTarget} onPick={pickColor} onEnd={endGesture} />}
+            {panel === "minigames" && <MinigamesPanel full={full} disabled={full} onAdd={(g) => isPlayableMinigame(g) && addPageAndSelect(createMinigamePage(g))} />}
+            {panel === "shapes" && <ShapesPanel disabled={page.kind !== "content"} onAdd={(sh) => addNew(createShapeElement(sh))} />}
+            {panel === "photos" && (
               <PhotosPanel canUpload={canUpload} disabled={page.kind !== "content"}
                 onPick={(f, ratio) => addNew(createImageElement(f.id, ratio, { w: 200 }))}
                 onDeleted={() => undefined} />
-            ) : panel === "text" ? (
-              <div className="ed-textpanel">
-                <button className="t1" onClick={() => addText("title")}>Adicionar título</button>
-                <button className="t2" onClick={() => addText("body")}>Adicionar texto</button>
-                <button className="t3" onClick={() => addText("note")}>Adicionar anotação</button>
-              </div>
-            ) : (
-              <div className="ed-icons">
-                {CARD_ICONS.filter((i) => CARD_ICON_LABELS[i].toLowerCase().includes(search.trim().toLowerCase())).map((i) => (
-                  <button key={i} title={CARD_ICON_LABELS[i]} aria-label={`Adicionar ${CARD_ICON_LABELS[i]}`} onClick={() => addNew(createIconElement(i))} disabled={page.kind !== "content"}>
-                    <div data-theme="romantic-diary"><CardIconArt icon={i} /></div>
-                  </button>
-                ))}
-              </div>
             )}
           </aside>
         )}
@@ -258,7 +257,7 @@ export function EditorPage() {
             onPatch={(patch, key) => apply((d) => updateElement(d, page.id, selected.id, patch), key)}
             onDuplicate={() => { let nid: string | null = null; apply((d) => { const r = duplicateElement(d, page.id, selected.id); nid = r.newId; return r.doc; }); if (nid) setSelId(nid); }}
             onDelete={() => { apply((d) => removeElement(d, page.id, selected.id)); setSelId(null); }}
-            onOrder={(dir) => apply((d) => reorderElement(d, page.id, selected.id, dir))} /> : <p className="ed-hint">{page.kind === "content" ? "Toque num elemento para editar, ou adicione textos e desenhos pelo menu à esquerda." : "Configure o mini-game ao lado."}</p>}</div>
+            onOrder={(dir) => apply((d) => reorderElement(d, page.id, selected.id, dir))} /> : <p className="ed-hint">{page.kind === "content" ? "Toque num elemento para editar, ou adicione textos, desenhos e formas pelo menu à esquerda." : "Configure o mini-game ao lado."}</p>}</div>
 
           <div className="ed-stage">
             {page.kind === "content" ? (
@@ -279,7 +278,7 @@ export function EditorPage() {
             )}
           </div>
 
-          <PageStrip openMenuToken={menuToken} doc={doc} pageId={page.id} onSelect={(id) => { setPageId(id); setSelId(null); }}
+          <PageStrip doc={doc} pageId={page.id} onSelect={(id) => { setPageId(id); setSelId(null); }}
             onAddBlank={() => addPageAndSelect(createContentPage())}
             onAddGame={(g) => isPlayableMinigame(g) && addPageAndSelect(createMinigamePage(g))}
             onDuplicate={() => apply((d) => duplicatePage(d, pageId))}
@@ -292,7 +291,7 @@ export function EditorPage() {
         <SettingsDialog doc={doc} onCover={(p) => apply((d) => updateCover(d, p), "cover")} onEnding={(p) => apply((d) => updateEnding(d, p), "ending")} onClose={() => { endGesture(); setDialog(null); }} />
       )}
       {dialog === "share" && <ShareDialog visibility={meta.visibility} accessMode={meta.accessMode} slug={meta.slug} busy={shareBusy} error={shareError} onApply={applyShare} onClose={() => setDialog(null)} />}
-      {dialog === "preview" && <div className="ed-preview"><CardPlayer doc={doc} skipCover onExit={() => setDialog(null)} /></div>}
+      {dialog === "preview" && <div className="ed-preview"><CardPlayer doc={doc} onExit={() => setDialog(null)} /></div>}
     </div>
   );
 }

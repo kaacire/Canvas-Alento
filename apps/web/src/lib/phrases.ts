@@ -13,7 +13,7 @@ const BY_ROUTE: [prefix: string, phrase: string][] = [
   ["/app/minigames", "Hora de brincar."],
   ["/app/perfil", "Do seu jeito."],
   ["/app/configuracoes", "Tudo no lugar."],
-  ["/app/criar", "Criando…"],
+  ["/app/criar", "Quase lá."],
 ];
 
 export function phraseFor(pathname: string): string {

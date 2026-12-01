@@ -1,5 +1,6 @@
 import {
   CARD_COLORS,
+  CARD_FONTS,
   CARD_COLOR_LABELS,
   TEXT_ALIGNS,
   TEXT_ROLES,
@@ -37,8 +38,13 @@ export const Inspector = forwardRef<HTMLTextAreaElement, Props>(function Inspect
           <select value={el.align} aria-label="Alinhamento" onChange={(e) => onPatch({ align: e.target.value as never }, key)}>
             {TEXT_ALIGNS.map((a) => <option key={a} value={a}>{ALIGN_LABELS[a]}</option>)}
           </select>
-          <select value={el.color} aria-label="Cor" onChange={(e) => onPatch({ color: e.target.value as never }, key)}>
+          <select value={el.customColor ? "custom" : el.color} aria-label="Cor" onChange={(e) => e.target.value !== "custom" && onPatch({ color: e.target.value as never, customColor: undefined }, key)}>
+            {el.customColor && <option value="custom">Personalizada</option>}
             {CARD_COLORS.map((c) => <option key={c} value={c}>{CARD_COLOR_LABELS[c]}</option>)}
+          </select>
+          <select value={el.font ?? ""} aria-label="Fonte" onChange={(e) => onPatch({ font: (e.target.value || undefined) as never }, key)}>
+            <option value="">Fonte do tema</option>
+            {CARD_FONTS.map((f) => <option key={f} value={f}>{f}</option>)}
           </select>
         </>
       )}
