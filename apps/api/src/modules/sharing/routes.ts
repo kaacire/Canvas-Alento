@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { asyncHandler, HttpError } from "../../lib/http";
 import { prisma } from "../../lib/prisma";
@@ -47,7 +48,10 @@ router.get(
 
 const progressSchema = z.object({
   currentStepId: z.string().max(60).nullable(),
-  data: z.record(z.unknown()).refine((v) => JSON.stringify(v).length <= 8000, "Progresso grande demais"),
+  data: z.record(z.string(), z.unknown()).refine(
+    (v) => JSON.stringify(v).length <= 8000,
+    "Progresso grande demais",
+  ),
 });
 
 router.get(
@@ -68,22 +72,26 @@ router.put(
   asyncHandler(async (req, res) => {
     const row = await findPlayable(String(req.params.slug), req.user!.id);
     const state = progressSchema.parse(req.body);
-    const where = { experienceId_userId: { experienceId: row.id, userId: req.user!.id } };
+
+    const jsonState = state as unknown as Prisma.InputJsonValue;
+
+    const where = {
+      experienceId_userId: {
+        experienceId: row.id,
+        userId: req.user!.id,
+      },
+    };
+
     const saved = await prisma.participantProgress.upsert({
       where,
-      update: { state },
-      create: { experienceId: row.id, userId: req.user!.id, state },
+      update: { state: jsonState },
+      create: {
+        experienceId: row.id,
+        userId: req.user!.id,
+        state: jsonState,
+      },
     });
-    res.json({ progress: { ...state, updatedAt: saved.updatedAt } });
-  }),
-);
 
-router.delete(
-  "/progress/:slug",
-  requireAuth,
-  asyncHandler(async (req, res) => {
-    const row = await findPlayable(String(req.params.slug), req.user!.id);
-    await prisma.participantProgress.deleteMany({ where: { experienceId: row.id, userId: req.user!.id } });
-    res.status(204).end();
+    res.json({ progress: { ...state, updatedAt: saved.updatedAt } });
   }),
 );
