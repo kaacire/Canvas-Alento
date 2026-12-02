@@ -90,6 +90,7 @@ model User {
   passwordHash      String?
   /// Tokens emitidos antes deste instante deixam de valer (troca de senha).
   passwordChangedAt DateTime?
+  defaultTheme ThemeKey @default(ROMANTIC_DIARY)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

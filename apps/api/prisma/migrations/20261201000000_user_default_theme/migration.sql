@@ -1,0 +1,2 @@
+ALTER TABLE "User"
+ADD COLUMN "defaultTheme" "ThemeKey" NOT NULL DEFAULT 'ROMANTIC_DIARY';

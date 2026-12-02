@@ -4,7 +4,7 @@ import { THEMES, THEME_LABELS, type ThemeKey } from "@hope/shared";
 import { Rabisco } from "../components/Rabisco";
 import { api, friendlyError, setToken } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { getDefaultTheme, setDefaultTheme } from "../lib/defaultTheme";
+import { applySiteTheme } from "../lib/siteTheme";
 
 type Msg = { ok: boolean; text: string } | null;
 
@@ -12,7 +12,7 @@ type Msg = { ok: boolean; text: string } | null;
 const SWATCH: Record<ThemeKey, string> = {
   ROMANTIC_DIARY: "linear-gradient(90deg, #795C54, #75816A)",
   MONOCHROME: "linear-gradient(90deg, #B8C4F0, #2B2F3B)",
-  DOODLE: "linear-gradient(90deg, #F5D88A, #795C54)",
+  DOODLE: "linear-gradient(90deg, #BD3028, #F6C945, #EF852B)",
   MODERN_PASTEL: "linear-gradient(90deg, #D39BAE, #7C86DC)",
 };
 
@@ -37,13 +37,16 @@ export function SettingsPage() {
   const [delMsg, setDelMsg] = useState<Msg>(null);
   const [delBusy, setDelBusy] = useState(false);
 
-  const [theme, setTheme] = useState<ThemeKey>(getDefaultTheme);
+  const [theme, setTheme] = useState<ThemeKey>(user?.defaultTheme ?? "ROMANTIC_DIARY");
+  const [themeBusy, setThemeBusy] = useState(false);
+  const [themeMsg, setThemeMsg] = useState<Msg>(null);
 
   useEffect(() => {
     if (!user) return;
     setName(user.name);
     setUsername(user.username ?? "");
-  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    setTheme(user.defaultTheme ?? "ROMANTIC_DIARY");
+  }, [user?.id, user?.defaultTheme]);
 
   if (!user) return null;
 
@@ -96,9 +99,22 @@ export function SettingsPage() {
     }
   };
 
-  const pickTheme = (t: ThemeKey) => {
+  const pickTheme = async (t: ThemeKey) => {
+    if (themeBusy || t === theme) return;
     setTheme(t);
-    setDefaultTheme(t);
+    setThemeBusy(true);
+    setThemeMsg(null);
+    applySiteTheme(t);
+    try {
+      const r = await api<{ user: typeof user }>("/users/me", { method: "PATCH", body: { defaultTheme: t } });
+      updateUser(r.user);
+      setThemeMsg({ ok: true, text: "Tema salvo na sua conta." });
+    } catch (err) {
+      console.error("Falha ao salvar o tema do site na conta:", err);
+      setThemeMsg({ ok: false, text: friendlyError(err) });
+    } finally {
+      setThemeBusy(false);
+    }
   };
 
   return (
@@ -153,16 +169,17 @@ export function SettingsPage() {
 
         <div className="st-right">
           <div className="st-card">
-            <h2>Tema padrão</h2>
-            <div className="st-themes" role="radiogroup" aria-label="Tema padrão">
+            <h2>Tema do site</h2>
+            <div className="st-themes" role="radiogroup" aria-label="Tema do site">
               {THEMES.map((t) => (
-                <button key={t} type="button" role="radio" aria-checked={theme === t} className={`st-theme${theme === t ? " on" : ""}`} onClick={() => pickTheme(t)}>
+                <button key={t} type="button" role="radio" aria-checked={theme === t} aria-disabled={themeBusy} className={`st-theme${theme === t ? " on" : ""}`} onClick={() => pickTheme(t)}>
                   <span className="st-swatch" style={{ background: SWATCH[t] }} />
                   <em>{THEME_LABELS[t]}</em>
                 </button>
               ))}
             </div>
-            <p className="st-note">Usado ao criar um card em branco.</p>
+            <p className="st-note">Muda as cores da interface. Os temas dos cards continuam separados.</p>
+            {themeMsg && <p className={themeMsg.ok ? "form-ok" : "form-error"} role={themeMsg.ok ? "status" : "alert"}>{themeMsg.text}</p>}
           </div>
 
           <div className="st-card st-prefs">

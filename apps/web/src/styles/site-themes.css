@@ -1,0 +1,246 @@
+/* Paletas da interface. As variáveis --art-* dos cards continuam em [data-theme]. */
+[data-site-theme="romantic-diary"] {
+  --bg: #f5ebdd;
+  --surface: #ebddc9;
+  --text: #4a362f;
+  --accent: #843f4c;
+  --accent-soft: #c9afa0;
+  --border: #795c54;
+  --border-width: 2.5px;
+  --radius: 12px;
+  --font-title: "Caveat", "Segoe Print", cursive;
+  --font-body: "Lora", Georgia, serif;
+  --al-paper: #f5ebdd;
+  --al-sand: #ebddc9;
+  --al-rose: #c9afa0;
+  --al-rose-soft: #d3bbad;
+  --al-brown: #795c54;
+  --al-sage: #75816a;
+  --al-mist: #b9c0ae;
+  --al-wine: #843f4c;
+  --al-ink: #4a362f;
+  --al-white: #fffdf7;
+  --al-text-dark: #370505;
+  --al-yellow: #e3b95f;
+  --al-title: #7e6136;
+  --al-rail: #d9d9d9;
+  --al-editor-bar-from: #7b5a52;
+  --al-editor-bar-to: #7d8a67;
+  --al-focus: 0 0 0 3px rgba(132, 63, 76, 0.45);
+  --al-offset-shadow: 10px 10px 0 rgba(74, 54, 47, 0.55);
+}
+[data-site-theme="monochrome"] {
+  --bg: #fff;
+  --surface: #f2f2f2;
+  --text: #111;
+  --accent: #000;
+  --accent-soft: #8a8a8a;
+  --border: #111;
+  --border-width: 1px;
+  --radius: 2px;
+  --font-title: "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Helvetica Neue", Arial, sans-serif;
+  --al-paper: #fff;
+  --al-sand: #f2f2f2;
+  --al-rose: #d9d9d9;
+  --al-rose-soft: #e6e6e6;
+  --al-brown: #383838;
+  --al-sage: #777;
+  --al-mist: #c6c6c6;
+  --al-wine: #111;
+  --al-ink: #222;
+  --al-white: #fff;
+  --al-text-dark: #111;
+  --al-yellow: #aaa;
+  --al-title: #222;
+  --al-rail: #eee;
+  --al-editor-bar-from: #333;
+  --al-editor-bar-to: #777;
+  --al-focus: 0 0 0 3px rgba(17, 17, 17, 0.3);
+  --al-offset-shadow: 10px 10px 0 rgba(17, 17, 17, 0.32);
+}
+[data-site-theme="doodle"] {
+  --bg: #fff8e8;
+  --surface: #fff0c2;
+  --text: #54251e;
+  --accent: #bd3028;
+  --accent-soft: #fada7a;
+  --border: #8f2d24;
+  --border-width: 3px;
+  --radius: 14px;
+  --font-title: "Caveat", "Segoe Print", cursive;
+  --font-body: "Caveat", "Segoe Print", cursive;
+  --al-paper: #fff8e8;
+  --al-sand: #fff0c2;
+  --al-rose: #f6c945;
+  --al-rose-soft: #ffe19a;
+  --al-brown: #8f2d24;
+  --al-sage: #f28a2e;
+  --al-mist: #f7b85b;
+  --al-wine: #bd3028;
+  --al-ink: #54251e;
+  --al-white: #fffdf7;
+  --al-text-dark: #54251e;
+  --al-yellow: #f7da83;
+  --al-title: #a83224;
+  --al-rail: #f6d979;
+  --al-editor-bar-from: #bd3028;
+  --al-editor-bar-to: #ef852b;
+  --al-focus: 0 0 0 3px rgba(189, 48, 40, 0.38);
+  --al-offset-shadow: 10px 10px 0 rgba(84, 37, 30, 0.38);
+}
+[data-site-theme="modern-pastel"] {
+  --bg: #fbf8ff;
+  --surface: #eee8fb;
+  --text: #34304a;
+  --accent: #7c6bd6;
+  --accent-soft: #bfe8dc;
+  --border: #d9d0f2;
+  --border-width: 1px;
+  --radius: 16px;
+  --font-title: "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --al-paper: #fbf8ff;
+  --al-sand: #eee8fb;
+  --al-rose: #dcd3f5;
+  --al-rose-soft: #eee8fb;
+  --al-brown: #655b8d;
+  --al-sage: #7cc9b0;
+  --al-mist: #bfe8dc;
+  --al-wine: #7c6bd6;
+  --al-ink: #34304a;
+  --al-white: #fff;
+  --al-text-dark: #34304a;
+  --al-yellow: #f5d78e;
+  --al-title: #7c6bd6;
+  --al-rail: #eee8fb;
+  --al-editor-bar-from: #7c6bd6;
+  --al-editor-bar-to: #7cc9b0;
+  --al-focus: 0 0 0 3px rgba(124, 107, 214, 0.38);
+  --al-offset-shadow: 10px 10px 0 rgba(52, 48, 74, 0.35);
+}
+
+/* Fundos das páginas fora dos cards, inclusive editor e player. */
+html[data-site-theme],
+html[data-site-theme] body {
+  background-color: var(--al-paper);
+}
+[data-site-theme] .shell {
+  background: var(--al-paper);
+}
+[data-site-theme] .ed {
+  background: var(--al-paper);
+}
+[data-site-theme] .pl {
+  background: var(--al-paper);
+  color: var(--al-ink);
+}
+
+/* O editor acompanha o tema do site; a folha .cs-sheet mantém seu data-theme próprio. */
+[data-site-theme] .ed {
+  --e-rail: var(--al-brown);
+  --e-panel: var(--al-rose-soft);
+  --e-bg: var(--al-paper);
+  --e-text: var(--al-white);
+  --e-dark: var(--al-ink);
+  color: var(--al-ink);
+}
+[data-site-theme] .ed .ed-top {
+  background: linear-gradient(
+    90deg,
+    var(--al-editor-bar-from),
+    var(--al-editor-bar-to)
+  );
+  color: var(--al-white);
+}
+[data-site-theme] .ed .ed-top button,
+[data-site-theme] .ed .ed-top select,
+[data-site-theme] .ed .ed-menus button,
+[data-site-theme] .ed .ed-undo button,
+[data-site-theme] .ed .ed-top > button:not(.ed-post) {
+  color: var(--al-white);
+}
+[data-site-theme] .ed .ed-top .ed-post {
+  background: var(--al-white);
+  color: var(--al-brown);
+  border-color: var(--al-brown);
+}
+[data-site-theme] .ed .ed-rail {
+  background: var(--al-brown);
+}
+[data-site-theme] .ed .ed-rail button {
+  color: var(--al-white);
+}
+[data-site-theme] .ed .ed-rail button.on {
+  background: var(--al-sage);
+}
+[data-site-theme] .ed .ed-panel {
+  background: var(--al-rose-soft);
+  color: var(--al-text-dark);
+}
+[data-site-theme] .ed .ed-panel h3 {
+  color: var(--al-text-dark);
+}
+[data-site-theme] .ed .ed-inspector-slot,
+[data-site-theme] .ed .ed-inspector,
+[data-site-theme] .ed .ed-strip {
+  background: var(--al-sand);
+  color: var(--al-ink);
+}
+[data-site-theme] .ed .ed-inspector {
+  border-color: var(--al-rose);
+}
+[data-site-theme] .ed .ed-inspector input,
+[data-site-theme] .ed .ed-inspector textarea,
+[data-site-theme] .ed .ed-inspector select,
+[data-site-theme] .ed .ed-inspector button,
+[data-site-theme] .ed .ed-search,
+[data-site-theme] .ed .ed-fonts button,
+[data-site-theme] .ed .ed-hex {
+  background-color: var(--al-white);
+  color: var(--al-ink);
+  border-color: var(--al-brown);
+}
+[data-site-theme] .ed .ed-textpanel button,
+[data-site-theme] .ed .ed-icons button,
+[data-site-theme] .ed .ed-tile,
+[data-site-theme] .ed .ed-dropper {
+  background: var(--al-rose);
+  color: var(--al-ink);
+}
+[data-site-theme] .ed .ed-textpanel button,
+[data-site-theme] .ed .ed-fonts button,
+[data-site-theme] .ed .ed-placeholder,
+[data-site-theme] .ed .ed-fontname,
+[data-site-theme] .ed .ed-swatches button {
+  border-color: var(--al-brown);
+  color: var(--al-ink);
+}
+[data-site-theme] .ed .ed-fonts button.on,
+[data-site-theme] .ed .ed-fontcheck,
+[data-site-theme] .ed .ed-fonts button.on .ed-fontcheck,
+[data-site-theme] .ed .ed-swatches button.on i,
+[data-site-theme] .ed .ed-swatches button:focus-visible i,
+[data-site-theme] .ed .ed-themes button.on i {
+  outline-color: var(--al-wine);
+  border-color: var(--al-wine);
+  color: var(--al-wine);
+}
+[data-site-theme] .ed .ed-themes button {
+  color: var(--al-text-dark);
+}
+[data-site-theme] .ed .ed-addbtn,
+[data-site-theme] .ed .ed-upload,
+[data-site-theme] .ed .ed-chips button.on {
+  background: var(--al-wine);
+  color: var(--al-white);
+}
+[data-site-theme] .ed .ed-chips button,
+[data-site-theme] .ed .ed-modal {
+  background: var(--al-white);
+  color: var(--al-ink);
+  border-color: var(--al-brown);
+}
+[data-site-theme] .ed .ed-modal h2 {
+  color: var(--al-wine);
+}

@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, getToken, setToken } from "./api";
+import type { ThemeKey } from "@hope/shared";
+import { applySiteTheme } from "./siteTheme";
 
 export interface AuthUser {
   id: string;
@@ -8,6 +10,7 @@ export interface AuthUser {
   username: string | null;
   bio?: string | null;
   avatarUrl?: string | null;
+  defaultTheme?: ThemeKey;
   plan?: string;
   [key: string]: unknown;
 }
@@ -27,6 +30,10 @@ const Ctx = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(!!getToken());
+
+  useEffect(() => {
+    if (user?.defaultTheme) applySiteTheme(user.defaultTheme);
+  }, [user?.defaultTheme]);
 
   useEffect(() => {
     if (!getToken()) return;

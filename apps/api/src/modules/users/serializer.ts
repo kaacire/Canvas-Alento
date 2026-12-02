@@ -1,4 +1,4 @@
-import type { Plan, Prisma } from "@prisma/client";
+import type { Plan, Prisma, ThemeKey } from "@prisma/client";
 
 /** Campos lidos do banco para montar o usuário logado. Nunca inclui passwordHash. */
 export const privateUserSelect = {
@@ -8,6 +8,7 @@ export const privateUserSelect = {
   username: true,
   bio: true,
   avatarUrl: true,
+  defaultTheme: true,
   createdAt: true,
   passwordChangedAt: true,
   subscription: { select: { plan: true, status: true, expiresAt: true } },
@@ -23,6 +24,7 @@ export interface PrivateUser {
   username: string | null;
   bio: string | null;
   avatarUrl: string | null;
+  defaultTheme: ThemeKey;
   createdAt: Date;
   plan: Plan;
   subscriptionStatus: string;
@@ -37,6 +39,7 @@ export function toPrivateUser(row: PrivateUserRow): PrivateUser {
     username: row.username,
     bio: row.bio,
     avatarUrl: row.avatarUrl,
+    defaultTheme: row.defaultTheme,
     createdAt: row.createdAt,
     plan: row.subscription?.plan ?? "FREE",
     subscriptionStatus: row.subscription?.status ?? "ACTIVE",

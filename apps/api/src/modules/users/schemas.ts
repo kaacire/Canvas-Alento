@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { THEMES } from "@hope/shared";
 
 /** Nomes que não podem virar username (colidem com rotas ou com o produto). */
 const RESERVED_USERNAMES = new Set([
@@ -52,6 +53,7 @@ export const updateProfileSchema = z
     username: usernameSchema,
     bio: bioSchema.nullable(),
     avatarUrl: avatarUrlSchema.nullable(),
+    defaultTheme: z.enum(THEMES),
   })
   .partial()
   .strict()

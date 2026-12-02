@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Rabisco } from "../components/Rabisco";
 import { api, friendlyError } from "../lib/api";
-import { getDefaultTheme } from "../lib/defaultTheme";
 
 /** "Criando seu card…": cria um card em branco (no tema padrão) e abre o editor. */
 export function CreateExperiencePage() {
@@ -12,7 +11,7 @@ export function CreateExperiencePage() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    api<{ experience: { id: string } }>("/experiences", { method: "POST", body: { theme: getDefaultTheme() } })
+    api<{ experience: { id: string } }>("/experiences", { method: "POST", body: { theme: "ROMANTIC_DIARY" } })
       .then((r) => navigate(`/editar/${r.experience.id}`, { replace: true }))
       .catch((e) => setError(friendlyError(e)));
   }, [navigate]);

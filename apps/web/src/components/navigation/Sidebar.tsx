@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import logo from "../../assets/logo-alento.png";
 import { useAuth } from "../../lib/auth";
@@ -10,6 +10,24 @@ type Item = { to: string; label: string; icon: ReactNode; end?: boolean; wine?: 
 /** Barra lateral única (106px) de todas as páginas fora do editor e do player. */
 export function Sidebar() {
   const { user, logout } = useAuth();
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!profileRef.current?.contains(event.target as Node)) setProfileMenuOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setProfileMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [profileMenuOpen]);
   const items: Item[] = [
     { to: user ? "/app" : "/", label: "Início", icon: <IconHome />, end: true },
     { to: user ? "/app/modelos" : "/templates", label: "Modelos", icon: <IconFolder /> },
@@ -30,16 +48,31 @@ export function Sidebar() {
           </NavLink>
         ))}
       </nav>
-      {user && (
-        <div className="rail-foot">
-          <NavLink to="/app/biblioteca">Biblioteca</NavLink>
-          <NavLink to="/app/configuracoes">Configurações</NavLink>
-          <button className="linkbtn" onClick={logout}>Sair</button>
-        </div>
+      {user ? (
+        <details className="rail-profile" ref={profileRef} open={profileMenuOpen}>
+          <summary
+            className="rail-avatar"
+            aria-label="Abrir menu do perfil"
+            aria-expanded={profileMenuOpen}
+            title="Menu do perfil"
+            onClick={(event) => { event.preventDefault(); setProfileMenuOpen((open) => !open); }}
+          >
+            <Avatar name={user.name} url={user.avatarUrl} size={48} />
+          </summary>
+          {profileMenuOpen && (
+            <nav className="rail-profile-menu" aria-label="Perfil e conta">
+              <NavLink to="/app/perfil" end onClick={() => setProfileMenuOpen(false)}>Meu perfil</NavLink>
+              <NavLink to="/app/biblioteca" onClick={() => setProfileMenuOpen(false)}>Biblioteca</NavLink>
+              <NavLink to="/app/configuracoes" onClick={() => setProfileMenuOpen(false)}>Configurações</NavLink>
+              <button className="linkbtn" onClick={() => { setProfileMenuOpen(false); logout(); }}>Sair</button>
+            </nav>
+          )}
+        </details>
+      ) : (
+        <NavLink to="/entrar" className="rail-avatar" aria-label="Entrar">
+          <IconUser size={48} />
+        </NavLink>
       )}
-      <NavLink to={user ? "/app/perfil" : "/entrar"} className="rail-avatar" aria-label={user ? "Meu perfil" : "Entrar"}>
-        {user ? <Avatar name={user.name} url={user.avatarUrl} size={48} /> : <IconUser size={48} />}
-      </NavLink>
     </aside>
   );
 }

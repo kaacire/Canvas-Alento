@@ -48,8 +48,24 @@
 .shell .rail a.rail-item.active { background: rgba(117, 129, 106, 0.63); color: var(--al-text-dark); }
 .rail a:focus-visible, .rail button:focus-visible { outline: none; box-shadow: var(--al-focus); }
 .rail-circle { width: 40px; height: 40px; border-radius: 50%; background: var(--al-wine); color: var(--al-white); display: flex; align-items: center; justify-content: center; }
-.rail-avatar { margin-top: 10px; color: var(--al-text-dark); display: flex; border-radius: 50%; }
+.rail-profile { margin-top: auto; position: relative; z-index: 2; }
+.rail-avatar { margin-top: 10px; color: var(--al-text-dark); display: flex; border-radius: 50%; cursor: pointer; list-style: none; }
+.rail-avatar::-webkit-details-marker { display: none; }
 .rail-avatar .avatar { display: flex; align-items: center; justify-content: center; border-radius: 50%; object-fit: cover; background: var(--al-rose); }
+.rail .rail-profile-menu {
+  position: absolute; z-index: 5; left: 50%; bottom: calc(100% + 8px); width: 88px; box-sizing: border-box;
+  transform: translateX(-50%); margin: 0;
+  display: flex; flex-direction: column; gap: 2px; padding: 8px;
+  border: 1px solid rgba(132, 63, 76, 0.35); border-radius: 14px;
+  background: var(--al-paper); box-shadow: 0 8px 24px rgba(55, 5, 5, 0.16);
+}
+.shell .rail-profile-menu a, .rail-profile-menu .linkbtn {
+  display: block; width: 100%; min-width: 0; box-sizing: border-box; padding: 9px 4px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--al-brown); font: inherit; text-align: left;
+  text-decoration: none; cursor: pointer; white-space: nowrap; font-size: .62rem;
+}
+.shell .rail-profile-menu a:hover, .rail-profile-menu .linkbtn:hover { background: rgba(121, 92, 84, 0.12); }
+.shell .rail-profile-menu a.active { background: rgba(117, 129, 106, 0.3); font-weight: 700; }
 .rail-foot { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 0.78rem; }
 .shell .rail-foot a { color: var(--al-brown); }
 .shell .rail-foot a.active { font-weight: 700; }
@@ -73,7 +89,9 @@
   .rail nav { flex-direction: row; flex-wrap: wrap; justify-content: center; margin: 0; width: auto; }
   .shell .rail a.rail-item { padding: 6px 10px; }
   .rail-foot { margin: 0; flex-direction: row; width: 100%; justify-content: center; }
+  .rail-profile { margin: 0; }
   .rail-avatar { margin: 0; }
+  .rail .rail-profile-menu { left: 50%; right: auto; bottom: calc(100% + 8px); width: min(190px, calc(100vw - 32px)); }
   .al-header { height: 90px; }
   .al-phrase { top: 40px; left: 14px; }
   .shell-main { padding: 8px 14px 32px; }

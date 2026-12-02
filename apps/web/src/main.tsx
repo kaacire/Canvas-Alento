@@ -16,10 +16,13 @@ import "./styles/step2.css";
 import "./styles/step3.css";
 import "./styles/step4.css";
 import "./styles/step5.css";
+import "./styles/site-themes.css";
 import { AuthProvider } from "./lib/auth";
 import { applyTheme } from "./lib/theme";
+import { applySiteTheme, getSavedSiteTheme } from "./lib/siteTheme";
 
 applyTheme("ROMANTIC_DIARY");
+applySiteTheme(getSavedSiteTheme());
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
