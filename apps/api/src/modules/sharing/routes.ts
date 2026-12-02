@@ -47,8 +47,10 @@ router.get(
 );
 
 const progressSchema = z.object({
-  currentStepId: z.string().max(60).nullable(),
-  data: z.record(z.unknown()).refine((v) => JSON.stringify(v).length <= 8000, "Progresso grande demais"),
+  data: z.record(z.string(), z.unknown()).refine(
+  (v) => JSON.stringify(v).length <= 8000,
+  "Progresso grande demais"
+),
 });
 
 router.get(
