@@ -15,6 +15,8 @@ import { SettingsPage } from "../src/pages/SettingsPage";
 import { CreateExperiencePage } from "../src/pages/CreateExperiencePage";
 import { LoginPage } from "../src/pages/LoginPage";
 import { RegisterPage } from "../src/pages/RegisterPage";
+import { HomePage } from "../src/pages/HomePage";
+import { DashboardPage } from "../src/pages/DashboardPage";
 import "../src/styles/base.css";
 import "../src/styles/themes/romantic-diary.css";
 import "../src/styles/themes/monochrome.css";
@@ -29,6 +31,7 @@ import "../src/styles/step2.css";
 import "../src/styles/step3.css";
 import "../src/styles/step4.css";
 import "../src/styles/step5.css";
+import "../src/styles/mobile.css";
 import { AppShell } from "../src/layouts/AppShell";
 
 const q = new URLSearchParams(location.search);
@@ -135,7 +138,7 @@ window.fetch = (async (url: string, init?: RequestInit) => {
   return realFetch(url as never, init);
 }) as typeof fetch;
 
-const View = { editor: EditorPage, player: PlayPage, minigames: MinigamesPage, gallery: GalleryPage, library: LibraryPage, feed: FeedPage, creator: CreatorPage, plans: PlansPage, profile: ProfilePage, settings: SettingsPage, create: CreateExperiencePage, login: LoginPage, register: RegisterPage }[view as "editor"];
+const View = { editor: EditorPage, player: PlayPage, minigames: MinigamesPage, gallery: GalleryPage, library: LibraryPage, feed: FeedPage, creator: CreatorPage, plans: PlansPage, profile: ProfilePage, settings: SettingsPage, create: CreateExperiencePage, login: LoginPage, register: RegisterPage, home: HomePage, dashboard: DashboardPage }[view as "editor"];
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <AuthProvider>
     {q.get("shell") ? <AppShell><View /></AppShell> : <View />}

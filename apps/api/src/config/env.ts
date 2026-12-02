@@ -28,7 +28,7 @@ const schema = z
       (value.AUTH_SECRET === DEFAULT_AUTH_SECRET || value.AUTH_SECRET.length < 32)
     ) {
       ctx.addIssue({
-        code: "custom",
+        code: z.ZodIssueCode.custom,
         path: ["AUTH_SECRET"],
         message: "Em produção, AUTH_SECRET precisa ter 32+ caracteres e não pode ser o valor padrão.",
       });

@@ -17,6 +17,7 @@ import "./styles/step3.css";
 import "./styles/step4.css";
 import "./styles/step5.css";
 import "./styles/site-themes.css";
+import "./styles/mobile.css";
 import { AuthProvider } from "./lib/auth";
 import { applyTheme } from "./lib/theme";
 import { applySiteTheme, getSavedSiteTheme } from "./lib/siteTheme";

@@ -405,8 +405,6 @@ export interface CardDocument {
   cover: CardCover;
   ending: CardEnding;
   pages: CardPage[];
-  /** Dados opcionais de estudo associados a templates de quiz/flashcards. */
-  study?: import("./study").StudyContent;
 }
 
 /** Forma do `Experience.content` guardado no banco. */

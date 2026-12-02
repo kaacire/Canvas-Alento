@@ -14,5 +14,3 @@ export * from "./minigameLogic";
 export * from "./cardTemplates";
 export * from "./community";
 export * from "./tangram";
-export * from "./study";
-export * from "./studyTemplates";
