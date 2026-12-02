@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { asyncHandler, HttpError } from "../../lib/http";
 import { prisma } from "../../lib/prisma";
@@ -68,11 +69,12 @@ router.put(
   asyncHandler(async (req, res) => {
     const row = await findPlayable(String(req.params.slug), req.user!.id);
     const state = progressSchema.parse(req.body);
+    const jsonState = state as unknown as Prisma.InputJsonValue;
     const where = { experienceId_userId: { experienceId: row.id, userId: req.user!.id } };
     const saved = await prisma.participantProgress.upsert({
       where,
-      update: { state },
-      create: { experienceId: row.id, userId: req.user!.id, state },
+      update: { state: jsonState },
+      create: { experienceId: row.id, userId: req.user!.id, state: jsonState },
     });
     res.json({ progress: { ...state, updatedAt: saved.updatedAt } });
   }),
